@@ -38,6 +38,7 @@ export function resolve(path, query) {
     }
     for (const r of rule.required || []) if (!out.has(r)) return { status: 400, error: 'bad_request', message: `The parameter "${r}" is required.` };
     for (const [k, v] of Object.entries(rule.fixed || {})) out.set(k, v);
+    out.sort(); // same parameters in any order share one cache entry
     const qs = out.toString();
     return { upstream: `${HOST}${path}${qs ? `?${qs}` : ''}`, ttl: rule.ttl, name: rule.name };
   }
@@ -62,6 +63,46 @@ export function takeUpstreamBudget(now = Date.now()) {
 }
 export const _resetBudget = () => { budgetCalls.length = 0; };
 
+// Per-client share of the upstream budget, checked before the global breaker, so one client cannot spend the
+// whole hour for everyone. Counts each client's real upstream calls in a rolling hour.
+// Limit: UPSTREAM_CLIENT_HOURLY_LIMIT (default 240; a pool load or look-up costs about 5 to 12 calls).
+// At most MAX_CLIENTS clients are tracked; past that the least recently seen are dropped first.
+const clientCalls = new Map();
+export const DEFAULT_CLIENT_HOURLY_LIMIT = 240;
+export const MAX_CLIENTS = 5000;
+export const CLIENT_BUSY_MESSAGE = 'Too many requests from your connection this hour. Try again later.';
+
+const envLimit = (name, d) => {
+  const v = Number(process.env[name]);
+  return Number.isFinite(v) && v >= 1 ? Math.floor(v) : d;
+};
+
+/**
+ * Ask to make one upstream call for this client. Returns null when it may go ahead (both counts recorded),
+ * or { status: 429 | 503, wait } when it may not (nothing recorded).
+ */
+export function takeUpstream(ip, now = Date.now()) {
+  const limit = envLimit('UPSTREAM_CLIENT_HOURLY_LIMIT', DEFAULT_CLIENT_HOURLY_LIMIT);
+  const key = String(ip || 'unknown');
+  const list = (clientCalls.get(key) || []).filter((t) => now - t < 3600000);
+  clientCalls.delete(key); // re-insert so the map stays ordered by last use
+  if (list.length >= limit) {
+    clientCalls.set(key, list);
+    return { status: 429, wait: Math.max(1, Math.ceil((3600000 - (now - list[list.length - limit])) / 1000)) };
+  }
+  const wait = takeUpstreamBudget(now);
+  if (wait) {
+    if (list.length) clientCalls.set(key, list);
+    return { status: 503, wait };
+  }
+  list.push(now);
+  clientCalls.set(key, list);
+  while (clientCalls.size > MAX_CLIENTS) clientCalls.delete(clientCalls.keys().next().value);
+  return null;
+}
+export const _budgetCounts = () => ({ global: budgetCalls.length, clients: clientCalls.size });
+export const _resetClients = () => clientCalls.clear();
+
 // ---- memory cache and rate guard (per server instance)
 const cache = new Map();
 const MAX_CACHE = 400;
@@ -82,7 +123,7 @@ export function rateCheck(ip, now = Date.now()) {
   return h.n > LIMIT_PER_MINUTE ? { ok: false, retryAfter: 60 - Math.floor((now % 60000) / 1000) } : { ok: true };
 }
 
-export function _resetForTests() { cache.clear(); hits.clear(); _resetBudget(); }
+export function _resetForTests() { cache.clear(); hits.clear(); _resetBudget(); _resetClients(); }
 export const _hitCount = () => hits.size;
 
 function send(res, status, body, headers = {}) {
@@ -125,10 +166,11 @@ export default async function handler(req, res) {
   const key = process.env.COINGECKO_API_KEY;
   if (!key) return send(res, 500, { error: 'not_configured', message: 'This server has no CoinGecko key set, so live look-ups are off. The study data on the page still works.' }, { 'Cache-Control': 'no-store' });
 
-  const wait = takeUpstreamBudget();
-  if (wait) {
+  const refused = takeUpstream(clientIp(req));
+  if (refused) {
     if (hit && hit.status === 200) return send(res, 200, hit.body, { 'Cache-Control': 'no-store', 'X-Cache': 'stale' });
-    return send(res, 503, { error: 'upstream_busy', message: BUSY_MESSAGE }, { 'Retry-After': String(wait), 'Cache-Control': 'no-store' });
+    if (refused.status === 429) return send(res, 429, { error: 'rate_limited', message: CLIENT_BUSY_MESSAGE, retryAfter: refused.wait }, { 'Retry-After': String(refused.wait), 'Cache-Control': 'no-store' });
+    return send(res, 503, { error: 'upstream_busy', message: BUSY_MESSAGE }, { 'Retry-After': String(refused.wait), 'Cache-Control': 'no-store' });
   }
 
   let up;

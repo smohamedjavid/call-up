@@ -146,3 +146,38 @@ test('upstream budget breaker: past the hourly limit, cache still answers and th
     _resetForTests();
   }
 });
+
+test('per-client share: one client over its hourly share gets 429, others still get answers, refusals cost nothing', async () => {
+  const { _budgetCounts } = await import('../api/cg.js');
+  _resetForTests();
+  process.env.COINGECKO_API_KEY = 'TESTKEY-not-real';
+  process.env.UPSTREAM_CLIENT_HOURLY_LIMIT = '2';
+  const realFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; return new Response(JSON.stringify({ data: {} }), { status: 200 }); };
+  try {
+    const page = (n) => ({ path: `/onchain/networks/solana/tokens/${MINT}/pools`, page: String(n) });
+    const A = { ip: '7.7.7.7' };
+    assert.equal((await call(page(1), A)).status, 200);
+    assert.equal((await call(page(2), A)).status, 200);
+    const over = await call(page(3), A);
+    assert.equal(over.status, 429);
+    assert.equal(over.body.error, 'rate_limited');
+    assert.ok(Number(over.headers['Retry-After']) > 0);
+    assert.equal((await call(page(1), A)).status, 200); // cached
+    assert.equal(_budgetCounts().global, 2);
+    assert.equal((await call(page(3), { ip: '7.7.7.8' })).status, 200); // another client
+    assert.equal(calls, 3);
+  } finally {
+    globalThis.fetch = realFetch;
+    delete process.env.UPSTREAM_CLIENT_HOURLY_LIMIT;
+    delete process.env.COINGECKO_API_KEY;
+    _resetForTests();
+  }
+});
+
+test('the same parameters in any order share one cache entry', () => {
+  const a = resolve(`/onchain/networks/solana/pools/${MINT}/ohlcv/day`, { limit: '10', before_timestamp: '1700000000' });
+  const b = resolve(`/onchain/networks/solana/pools/${MINT}/ohlcv/day`, { before_timestamp: '1700000000', limit: '10' });
+  assert.equal(a.upstream, b.upstream);
+});
