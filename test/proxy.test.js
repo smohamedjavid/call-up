@@ -35,6 +35,16 @@ test('unknown or malformed parameters are refused, not forwarded', () => {
   assert.equal(resolve('/onchain/search/pools', { query: '<script>' }).status, 400);
   assert.equal(resolve('/onchain/search/pools', {}).status, 400);
   assert.equal(resolve('/onchain/search/pools', { query: 'a', network: 'eth' }).status, 400);
+  // inherited object keys are not rules: "constructor" used to pass (Object('x') is truthy) and went upstream
+  for (const k of ['constructor', '__proto__', 'toString', 'hasOwnProperty', 'valueOf', 'isPrototypeOf']) {
+    const r = resolve(`/onchain/networks/solana/tokens/${MINT}`, JSON.parse(`{"${k}":"x"}`));
+    assert.equal(r.status, 400, k);
+    assert.equal(r.upstream, undefined, k);
+  }
+  // encoded, smuggled or absolute paths
+  for (const p of [`/onchain/networks/solana/tokens/${MINT}%2f..`, `/onchain/networks/solana/tokens/${MINT}?x=1`, `/onchain/networks/solana/tokens/${MINT}\n`, '//evil.example/onchain/search/pools', '/coins/%2e%2e/market_chart/range', '/coins/a@evil.example/market_chart/range', '/coins/.../market_chart/range']) {
+    assert.ok(resolve(p, { query: 'a', from: '0', to: '1' }).status >= 400, p);
+  }
 });
 
 test('every rule is covered by a path in this test file', () => {

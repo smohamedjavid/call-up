@@ -25,6 +25,13 @@ const TYPES = {
   '.png': 'image/png', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.csv': 'text/csv; charset=utf-8', '.ico': 'image/x-icon',
 };
 
+// Same headers as vercel.json, so the local server behaves like the deployed site.
+const SECURITY_HEADERS = {
+  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+};
+
 const handlers = new Map();
 for (const f of await readdir(path.join(ROOT, 'api'))) {
   if (!f.endsWith('.js')) continue;
@@ -39,8 +46,10 @@ function shim(res) {
 }
 
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v);
+  let url;
   try {
+    url = new URL(req.url, 'http://localhost');
     const handler = handlers.get(url.pathname.replace(/\/$/, ''));
     if (handler) {
       req.query = Object.fromEntries(url.searchParams);
@@ -62,7 +71,7 @@ const server = http.createServer(async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.end(await readFile(file));
   } catch (e) {
-    console.error(`request failed: ${req.method} ${url.pathname}: ${e.message}`);
+    console.error(`request failed: ${req.method} ${url ? url.pathname : '?'}: ${e.message}`);
     if (!res.headersSent) { res.statusCode = 500; res.setHeader('Content-Type', 'application/json'); }
     res.end(JSON.stringify({ error: 'server_error', message: 'Something went wrong on the server.' }));
   }

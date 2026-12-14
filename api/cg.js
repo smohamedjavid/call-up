@@ -32,7 +32,7 @@ export function resolve(path, query) {
     for (const [k, v] of Object.entries(query || {})) {
       if (k === 'path') continue;
       const val = Array.isArray(v) ? v[0] : v;
-      const ok = rule.params[k];
+      const ok = Object.hasOwn(rule.params, k) ? rule.params[k] : null; // not inherited keys such as "constructor"
       if (!ok || typeof val !== 'string' || !ok(val)) return { status: 400, error: 'bad_request', message: `The parameter "${k}" is not allowed or not valid here.` };
       out.set(k, val);
     }

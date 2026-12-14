@@ -32,12 +32,12 @@
   <div class="board" role="group" aria-label="Now serving: the median wait">
     <div class="board-inner" id="board">
       <div class="serving">Now serving</div>
-      <div class="big skel" style="width:220px;height:110px" aria-hidden="true"></div>
+      <div class="big skel skel-big" aria-hidden="true"></div>
       <div class="cap"><div class="skel skel-line"></div><div class="skel skel-line"></div></div>
     </div>
   </div>
   <div class="wrap finding">
-    <h1 id="headline"><span class="skel" style="display:inline-block;width:90%;height:1em"></span></h1>
+    <h1 id="headline"><span class="skel skel-headline"></span></h1>
     <p class="sample" id="sample"></p>
     <div class="chart" id="dist-chart" aria-live="polite"></div>
     <div id="dist-legend" class="legend"></div>
@@ -59,7 +59,7 @@
         <input id="lookup-input" name="token" type="text" inputmode="text" spellcheck="false" autocapitalize="off" placeholder="For example 7hmV...pump or Bitcoin Cat" aria-describedby="lookup-help">
         <button class="btn" type="submit" id="lookup-go">Look up token</button>
       </div>
-      <p class="small muted" id="lookup-help" style="margin:.5rem 0 0">Addresses work for any Solana token. Names search the study first, then GeckoTerminal.</p>
+      <p class="small muted" id="lookup-help">Addresses work for any Solana token. Names search the study first, then GeckoTerminal.</p>
       <div class="examples" id="examples" aria-label="Examples"></div>
     </form>
     <div class="result" id="result" aria-live="polite" aria-busy="false"></div>
@@ -145,7 +145,7 @@
 </footer>
 
 <dialog id="share-dialog" aria-labelledby="share-title">
-  <h2 id="share-title" style="font-size:1.6rem">Share card</h2>
+  <h2 id="share-title">Share card</h2>
   <canvas id="share-canvas" width="1200" height="630" role="img" aria-label="Preview of the share card"></canvas>
   <div class="tools">
     <button class="btn" type="button" id="share-save">Save as PNG</button>

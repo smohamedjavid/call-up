@@ -255,3 +255,11 @@ pre.cmd { background: var(--panel); padding: .8rem 1rem; overflow-x: auto; font:
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 ::view-transition-old(result), ::view-transition-new(result) { animation-duration: .25s; }
 .queue .flag.past::before { content: ""; display: inline-block; width: 9px; height: 9px; background: var(--red); margin-right: .45rem; }
+
+/* formerly inline style attributes (the CSP allows no inline styles) */
+.board .big.skel-big { width: 220px; height: 110px; }
+.skel.skel-headline { display: inline-block; width: 90%; height: 1em; }
+#lookup-help { margin: .5rem 0 0; }
+#share-title { font-size: 1.6rem; }
+main.methods-main { padding-block: 28px 20px; }
+h1.methods-title { max-width: none; }

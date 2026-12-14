@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import handler, { parseMintAccount, readMint, _resetForTests } from '../api/mint.js';
+import handler, { parseMintAccount, readMint, rate, _hitCount, _resetForTests } from '../api/mint.js';
 import { summarizeMints } from '../study/mints.mjs';
 
 const MINT = '7hmVkPXmVagxoptAEpx4jBzZVHwGLdFj6c1y42qxpump';
@@ -66,4 +66,14 @@ test('the handler is GET only, takes one address, caches, and maps failures to p
 test('summarizeMints counts active and revoked authorities', () => {
   const all = { a: { mintActive: false, freezeActive: false, program: 'spl-token' }, b: { mintActive: true, freezeActive: false, program: 'spl-token-2022' } };
   assert.deepEqual(summarizeMints(all, ['a', 'b', 'missing']), { n: 2, mintRevoked: 1, mintActive: 1, freezeNone: 2, freezeActive: 0, token2022: 1 });
+});
+
+test('the rate map does not grow without bound', () => {
+  _resetForTests();
+  const t = 1_700_000_000_000;
+  for (let i = 0; i < 5001; i++) rate(`10.${i >> 16}.${(i >> 8) & 255}.${i & 255}`, t);
+  assert.equal(_hitCount(), 5001);
+  rate('192.0.2.1', t + 60_000); // a new minute: old entries are dropped
+  assert.equal(_hitCount(), 1);
+  _resetForTests();
 });

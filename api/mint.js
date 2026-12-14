@@ -51,11 +51,12 @@ export async function readMint(address, { rpc = process.env.SOLANA_RPC_URL || DE
 const cache = new Map();
 const hits = new Map();
 export function _resetForTests() { cache.clear(); hits.clear(); }
+export const _hitCount = () => hits.size;
 
-function rate(ip, now = Date.now()) {
+export function rate(ip, now = Date.now()) {
   const win = Math.floor(now / 60000);
   const h = hits.get(ip);
-  if (!h || h.win !== win) { hits.set(ip, { win, n: 1 }); return { ok: true }; }
+  if (!h || h.win !== win) { hits.set(ip, { win, n: 1 }); if (hits.size > 5000) for (const [k, v] of hits) if (v.win !== win) hits.delete(k); return { ok: true }; }
   h.n++;
   return h.n > LIMIT_PER_MINUTE ? { ok: false, retryAfter: 60 - Math.floor((now % 60000) / 1000) } : { ok: true };
 }
