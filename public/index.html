@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Call-Up: the wait for a CoinGecko listing</title>
+<meta name="description" content="How long a Solana token waits between its first pool and its CoinGecko listing, measured from CoinGecko data. Look up a token and see where it stands.">
+<meta name="theme-color" content="#FBFAF7">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231C1B1A'/%3E%3Cpath d='M7 9h18v5a2 2 0 0 0 0 4v5H7v-5a2 2 0 0 0 0-4z' fill='%23D2342A'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/barlow-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<a class="skip" href="#lookup">Skip to the look-up</a>
+<div id="offline-note" class="offline" hidden>You are offline. The study below still works. Live look-ups of tokens that are not in the study need a connection.</div>
+
+<header class="wrap site-head">
+  <a class="brand" href="./" aria-label="Call-Up, home">
+    <svg viewBox="0 0 28 20" aria-hidden="true"><path d="M1 1h26v6a3 3 0 0 0 0 6v6H1v-6a3 3 0 0 0 0-6z" fill="#D2342A"/></svg>
+    Call-Up
+  </a>
+  <nav aria-label="Main">
+    <a href="#lookup" data-nav="lookup">Look up a token</a>
+    <a href="#waiting-room" data-nav="waiting-room">Waiting room</a>
+    <a href="methods">Methods</a>
+  </nav>
+</header>
+
+<main id="main">
+<section id="top" aria-labelledby="headline">
+  <div class="board" role="group" aria-label="Now serving: the median wait">
+    <div class="board-inner" id="board">
+      <div class="serving">Now serving</div>
+      <div class="big skel" style="width:220px;height:110px" aria-hidden="true"></div>
+      <div class="cap"><div class="skel skel-line"></div><div class="skel skel-line"></div></div>
+    </div>
+  </div>
+  <div class="wrap finding">
+    <h1 id="headline"><span class="skel" style="display:inline-block;width:90%;height:1em"></span></h1>
+    <p class="sample" id="sample"></p>
+    <div class="chart" id="dist-chart" aria-live="polite"></div>
+    <div id="dist-legend" class="legend"></div>
+    <div class="tools" id="dist-tools"></div>
+    <details class="table-eq" id="dist-table"><summary>Show the distribution as a table</summary><div class="table-scroll"></div></details>
+    <p class="credit">Data by CoinGecko API</p>
+  </div>
+</section>
+
+<hr class="perf" aria-hidden="true">
+
+<section id="lookup" class="part" aria-labelledby="lookup-h">
+  <div class="wrap">
+    <h2 id="lookup-h">Look up a token</h2>
+    <p class="lede">Paste a Solana token address, or type a name. If CoinGecko lists it, you see how long it waited. If not, you see how long it has been trading and how its numbers compare with tokens on the day they were listed.</p>
+    <form class="lookup-form" id="lookup-form" autocomplete="off" novalidate>
+      <label for="lookup-input">Token address or name</label>
+      <div class="field">
+        <input id="lookup-input" name="token" type="text" inputmode="text" spellcheck="false" autocapitalize="off" placeholder="For example 7hmV...pump or Bitcoin Cat" aria-describedby="lookup-help">
+        <button class="btn" type="submit" id="lookup-go">Look up token</button>
+      </div>
+      <p class="small muted" id="lookup-help" style="margin:.5rem 0 0">Addresses work for any Solana token. Names search the study first, then GeckoTerminal.</p>
+      <div class="examples" id="examples" aria-label="Examples"></div>
+    </form>
+    <div class="result" id="result" aria-live="polite" aria-busy="false"></div>
+  </div>
+</section>
+
+<hr class="perf" aria-hidden="true">
+
+<section id="long-view" class="part" aria-labelledby="long-h">
+  <div class="wrap">
+    <h2 id="long-h">The longer view, roughly</h2>
+    <div id="long-intro"></div>
+    <div class="chart" id="long-chart"></div>
+    <div class="legend" id="long-legend"></div>
+    <div class="tools" id="long-tools"></div>
+    <details class="table-eq" id="long-table"><summary>Show the long view as a table</summary><div class="table-scroll"></div></details>
+    <p class="status-line">Data by CoinGecko API</p>
+  </div>
+</section>
+
+<hr class="perf" aria-hidden="true">
+
+<section id="what-goes-with" class="part" aria-labelledby="what-h">
+  <div class="wrap">
+    <h2 id="what-h">What goes with a short wait</h2>
+    <div id="what-intro"></div>
+    <div id="what-body"></div>
+    <div class="tools" id="what-tools"></div>
+    <p class="status-line">Data by CoinGecko API</p>
+  </div>
+</section>
+
+<hr class="perf" aria-hidden="true">
+
+<section id="listing-effect" class="part" aria-labelledby="effect-h">
+  <div class="wrap">
+    <h2 id="effect-h">What changes at the listing</h2>
+    <div id="effect-intro"></div>
+    <div class="tools"><div class="seg" role="group" aria-label="Time step"><button type="button" data-step="daily" aria-pressed="true">By day</button><button type="button" data-step="hourly" aria-pressed="false">By hour</button></div></div>
+    <div class="effect-grid" id="effect-body"></div>
+    <div class="tools" id="effect-tools"></div>
+    <details class="table-eq" id="effect-table"><summary>Show the listing effect as a table</summary><div class="table-scroll"></div></details>
+    <p class="status-line">Data by CoinGecko API</p>
+  </div>
+</section>
+
+<hr class="perf" aria-hidden="true">
+
+<section id="waiting-room" class="part" aria-labelledby="wait-h">
+  <div class="wrap">
+    <h2 id="wait-h">The waiting room</h2>
+    <div id="waiting-intro"></div>
+    <div class="sortbar" id="waiting-sort" hidden>
+      <label for="queue-sort">Order the queue by</label>
+      <select id="queue-sort">
+        <option value="age">Longest trading first</option>
+        <option value="volume">Seven-day volume</option>
+        <option value="liquidity">Liquidity</option>
+        <option value="recent">Newest first</option>
+      </select>
+    </div>
+    <ol class="queue" id="queue"></ol>
+    <div class="tools" id="waiting-tools"></div>
+    <p class="status-line">Data by CoinGecko API</p>
+  </div>
+</section>
+
+<hr class="perf" aria-hidden="true">
+
+<section id="scorecard" class="part" aria-labelledby="score-h">
+  <div class="wrap score">
+    <h2 id="score-h">Scorecard</h2>
+    <div id="score-body"></div>
+    <p class="status-line">Data by CoinGecko API</p>
+  </div>
+</section>
+</main>
+
+<footer class="wrap site-foot">
+  <p class="credit">Data by CoinGecko API</p>
+  <p id="foot-meta"></p>
+  <p>Call-Up is an independent study. It is not made by or affiliated with CoinGecko. For what CoinGecko requires, read <a href="https://support.coingecko.com/hc/en-us/articles/7291312302617-How-to-list-new-cryptocurrencies-on-CoinGecko" rel="noopener" target="_blank">CoinGecko's own listing guide</a>. <a href="methods">How every number is made</a>.</p>
+</footer>
+
+<dialog id="share-dialog" aria-labelledby="share-title">
+  <h2 id="share-title" style="font-size:1.6rem">Share card</h2>
+  <canvas id="share-canvas" width="1200" height="630" role="img" aria-label="Preview of the share card"></canvas>
+  <div class="tools">
+    <button class="btn" type="button" id="share-save">Save as PNG</button>
+    <button class="btn quiet" type="button" id="share-copy">Copy link</button>
+    <button class="btn quiet" type="button" id="share-close">Close</button>
+  </div>
+</dialog>
+<noscript><div class="wrap"><p class="msg warn">This page draws its charts with JavaScript. The data files in <a href="data/cohort.json">data/</a> are plain JSON, and <a href="methods">the methods page</a> works without it.</p></div></noscript>
+</body>
+</html>

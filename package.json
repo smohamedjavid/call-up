@@ -1,0 +1,20 @@
+{
+  "name": "call-up",
+  "version": "1.0.0",
+  "description": "How long does a Solana token wait between its first pool and its CoinGecko listing?",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "node server.mjs",
+    "study": "node study/run.mjs",
+    "test": "node --test",
+    "spotcheck": "node study/spotcheck.mjs",
+    "compare": "node study/comparisons.mjs",
+    "mints": "node study/mints.mjs"
+  },
+  "engines": { "node": ">=20" },
+  "devDependencies": {
+    "@fontsource/barlow": "5.2.5",
+    "@fontsource/barlow-condensed": "5.2.5"
+  }
+}

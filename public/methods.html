@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Methods: how Call-Up measures the wait</title>
+<meta name="description" content="Exactly how each Call-Up number is made, what first pool and listed mean here, every limit, and how to rerun the study.">
+<meta name="theme-color" content="#FBFAF7">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231C1B1A'/%3E%3Cpath d='M7 9h18v5a2 2 0 0 0 0 4v5H7v-5a2 2 0 0 0 0-4z' fill='%23D2342A'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+<script type="module" src="js/methods.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="wrap site-head">
+  <a class="brand" href="./" aria-label="Call-Up, home">
+    <svg viewBox="0 0 28 20" aria-hidden="true"><path d="M1 1h26v6a3 3 0 0 0 0 6v6H1v-6a3 3 0 0 0 0-6z" fill="#D2342A"/></svg>
+    Call-Up
+  </a>
+  <nav aria-label="Main"><a href="./">The study</a><a href="./#lookup">Look up a token</a><a href="methods" aria-current="page">Methods</a></nav>
+</header>
+
+<main id="main" class="wrap prose" style="padding-block: 28px 20px">
+<h1 style="max-width:none">Methods</h1>
+<p>Every number on the page comes from CoinGecko's API and from the code in <code>study/</code>. This page says how, and where the numbers can mislead. Data by CoinGecko API.</p>
+
+<h2>What the two words mean here</h2>
+<ul>
+<li><strong>First pool</strong>: the earliest <code>pool_created_at</code> among all pools GeckoTerminal lists for the token on Solana. It is when the first market existed, not when the first trade happened, and GeckoTerminal may not hold a token's true first pool.</li>
+<li><strong>Listed</strong>: the moment the coin appears on CoinGecko's main site. For the exact cohort this is <code>activated_at</code> from <code>/coins/list/new</code>, to the second. For older tokens it is approximated (see the long view).</li>
+<li><strong>Wait</strong>: listed minus first pool. A negative wait means CoinGecko listed the token before the first pool GeckoTerminal knows about. These cases are counted and shown apart. They are not errors to hide and they are not used in medians.</li>
+</ul>
+<p>Call-Up says nothing about why CoinGecko lists a token or how long a review takes. Those are CoinGecko's decisions. For the rules, read <a href="https://support.coingecko.com/hc/en-us/articles/7291312302617-How-to-list-new-cryptocurrencies-on-CoinGecko" target="_blank" rel="noopener">CoinGecko's own listing guide</a>. A wait is the time that passed; it does not measure how long a review took, because the date a project applied is not in any data used here.</p>
+
+<h2>The exact cohort</h2>
+<ol>
+<li>Take the 200 most recently listed coins from <code>/coins/list/new</code>. At this run they were listed from <span data-fill="cohort:period.from" data-fmt="date"></span> to <span data-fill="cohort:period.to" data-fmt="date"></span>.</li>
+<li>Join them to <code>/coins/list?include_platform=true</code> to find those with a Solana address: <span data-fill="cohort:counts.solana" data-fmt="count"></span> of the 200.</li>
+<li>Leave out tokens whose Solana pool may not be their origin: coins that also have an address on another chain, or that are wrapped or bridged by name. <span data-fill="cohort:excluded.bridged" data-fmt="count"></span> left out.</li>
+<li>For each token, read every page of <code>/onchain/networks/solana/tokens/{address}/pools</code> (twenty pools a page, at most ten pages). The earliest <code>pool_created_at</code> is the first pool. A token with more than 200 pools has pools that cannot be read, so its true first pool may be earlier. <span data-fill="cohort:counts.capped" data-fmt="count"></span> tokens are in that case. They are left out of every median and shown on the chart as dashed tickets at the shortest wait they could have. Counting them at that minimum, the median would be at least <span data-fill="cohort:lowerBoundMedianWithCapped" data-fmt="days"></span>.</li>
+<li>Used: <strong data-fill="cohort:counts.used" data-fmt="count"></strong> tokens. Listed before their first known pool: <strong data-fill="cohort:counts.negative" data-fmt="count"></strong>.</li>
+</ol>
+<p>The headline is the median wait of the used tokens, with the middle half and the 10th and 90th percentiles beside it. The chart shows every token, never only an average. Quantiles use linear interpolation between ranks.</p>
+<p>A <strong>launchpad</strong> first pool means the exchange id of the first pool is one of pump-fun, raydium-launchlab, letsbonk-fun, meteora-dbc or stonkfun, the launch venues that appear in the data. This is my grouping, not GeckoTerminal's. Tokens that graduate from a launchpad to a regular pool keep the launchpad pool as their first pool only if GeckoTerminal still lists it.</p>
+<p><strong>Volume</strong> before listing is the sum of hourly volume over the 168 hours before the hour of listing, across the token's three deepest pools by liquidity today. Hours before the first pool count as zero. <strong>Liquidity</strong> is the token's total reserve in USD at the study date, not on the day of listing: GeckoTerminal does not keep reserve history, so for these tokens it is read 0 to 24 days after they were listed. <strong>Early volume</strong> is volume on the first pool in the 24 hours after it was created.</p>
+
+<h2>The long view (approximate)</h2>
+<p>A seeded random sample (seed <span data-fill="long:seed"></span>) of <span data-fill="long:sampled" data-fmt="count"></span> of the <span data-fill="long:frameSize" data-fmt="count"></span> listed Solana tokens that are not in the exact cohort. For each, the earliest pool as above, and the first point of <code>/coins/{id}/market_chart/range</code> from the start of time as the day CoinGecko began tracking the coin.</p>
+<p>That first point was checked against the exact cohort: for <span data-fill="cohort:validation.equalsListingDayStart" data-fmt="count"></span> of <span data-fill="cohort:validation.n" data-fmt="count"></span> tokens it is exactly the start of the UTC day of the listing. For the others, the very newest listings, it falls within minutes of the listing. So the long view is accurate to about a day and reads early by up to 24 hours (median: <span data-fill="cohort:validation.firstChartPointHoursFromListing.median" data-fmt="hours"></span> hours before the true listing time). It is not a listing time to the second, and it cannot be trusted for tokens that CoinGecko charted from older price history.</p>
+<p>Tokens are grouped by the quarter they were first tracked. Dropped from the sample, with counts:</p>
+<ul id="dropped-list"></ul>
+<p>Waits for the early quarters are mostly unknown: for 2021 and 2022 nearly every sampled token was first tracked before the earliest pool GeckoTerminal has for it, which says more about GeckoTerminal's coverage than about waiting. Kept tokens first tracked before their earliest pool: <span data-fill="long:negative" data-fmt="count"></span> of <span data-fill="long:kept" data-fmt="count"></span>. They are left out of medians. Because only tokens that are listed and still have pools can be sampled, the sample says nothing about tokens that never got listed.</p>
+
+<h2>What goes with a short wait</h2>
+<p>For each comparison the page shows the median of every group, a 90% interval for that median from 1,000 bootstrap resamples, and the count. The verdict asks one question: are the group medians further apart than they are when the group labels are shuffled at random? The measure of "further apart" is the sum over groups of the group's size times the squared distance of its median from the overall median, so large groups count for more than small ones (an unweighted gap between the highest and lowest median is dominated by the noise of the smallest groups and hides real differences between large ones). It is checked against 2,000 shuffles. If shuffling gives a spread that large 5% of the time or more, the page says there is no clear difference. If fewer than three tokens sit in a group, it declines to compare. The line beside each dot is the 90% interval for that group's median, not the spread of individual waits. There is no regression and no adjustment for other factors, so a clear difference is a pattern in the data and not a cause. Groups smaller than the stated size are merged into Other. A 5% line used on six comparisons will sometimes flag a gap that is chance.</p>
+
+<h2>The listing effect</h2>
+<p>For every exact-cohort token with a wait of zero or more, volume (three deepest pools added together, a day with no trades counting as zero) and the close price of the deepest pool are divided by the token's own value on the listing day (UTC). The line is the median across tokens and the band the middle half. The number under each point is the number of tokens behind it. A point with fewer than 5 tokens is not drawn. Days before a token's first pool are left out rather than counted as zero. The hourly view divides volume by the average hour of the 24 hours before the listing hour, and price by the close of the hour before it. Tokens with less than 24 hours of history are left out of the hourly view.</p>
+<p>This describes what happened around listings. It cannot say what listing did: tokens are listed after they have traded for days, new tokens usually lose volume by themselves, and there is no comparison group of tokens that were not listed.</p>
+
+<h2>The waiting room and the scorecard</h2>
+<p>Pools are read from <code>trending_pools</code> (5 pages), <code>pools</code> sorted by 24-hour volume (10 pages) and <code>new_pools</code> (5 pages). Their base tokens are looked up in batches of 30 with <code>tokens/multi</code>. A token goes in the queue when its <code>coingecko_coin_id</code> is empty and it traded at least <span data-fill="waiting:threshold.minVolumeH24" data-fmt="usd"></span> in the last 24 hours. That line is a choice, not a rule. A missing coin id can mean that nobody applied, that the project is in review, or that CoinGecko declined to list it. This study cannot tell which.</p>
+<p>Each run writes <code>public/data/waiting-room/&lt;date&gt;.json</code> with the list, its sha-256 fingerprint and the run time. A later run reads every earlier file, looks the same addresses up again, and records which now have a coin id and, when the coin is among the 200 newest, the time between the saved run and the listing. With one run saved the scorecard says so and shows no result. Same-day reruns overwrite that day's file. At this run, <span data-fill="score:runsSaved" data-fmt="count"></span> run is saved.</p>
+
+<h2>Look-up and founder check</h2>
+<p>A token that is in the study is read from the saved files. Any other address goes through the proxy at <code>/api/cg</code>, which reads the token, its info, all its pools (up to ten pages), the last 168 hours of candles on its three deepest pools, and for a listed token the new-coins list or the first point of its chart. The proxy accepts GET only, only these exact paths, and only the parameters named for each:</p>
+<div class="table-scroll"><table><thead><tr><th>Path</th><th>Parameters</th></tr></thead><tbody>
+<tr><td><code>/onchain/networks/solana/tokens/{address}</code></td><td>none</td></tr>
+<tr><td><code>/onchain/networks/solana/tokens/{address}/info</code></td><td>none</td></tr>
+<tr><td><code>/onchain/networks/solana/tokens/{address}/pools</code></td><td>page (1 to 10)</td></tr>
+<tr><td><code>/onchain/networks/solana/pools/{pool}/ohlcv/{day|hour}</code></td><td>before_timestamp, limit (1 to 1000)</td></tr>
+<tr><td><code>/onchain/search/pools</code></td><td>query, page (1 to 3); network is fixed to solana</td></tr>
+<tr><td><code>/coins/{id}/market_chart/range</code></td><td>from, to; vs_currency is fixed to usd</td></tr>
+<tr><td><code>/coins/list/new</code></td><td>none</td></tr>
+</tbody></table></div>
+<p>The founder check sets the token's time since first pool, liquidity, seven-day volume, pool count and filled-in public information against the exact cohort. It reports where the value sits against the middle half of the cohort and the share of the cohort below it. It gives no score and no promise. The cohort's liquidity and pool counts are read at the study date, after listing, so they can be higher than they were on the day.</p>
+
+<h2>What the chain says</h2>
+<p>For a token you look up, <code>/api/mint</code> asks a public Solana RPC for the token's mint account (<code>getAccountInfo</code> with <code>jsonParsed</code>, nothing else) and reports the mint authority (who can still create supply), the freeze authority (who can freeze token accounts), decimals, supply and the token program. The study reads the same for every cohort and waiting-room token (<span data-fill="mints:cohort.n" data-fmt="count"></span> and <span data-fill="mints:waiting.n" data-fmt="count"></span> tokens): the mint authority is revoked for <span data-fill="mints:cohort.mintRevoked" data-fmt="count"></span> and <span data-fill="mints:waiting.mintRevoked" data-fmt="count"></span> of them. These are read at the study date. An authority can be revoked but not restored, so a token that reads as revoked today may have been active when it was listed. It is shown as a fact about the token, not as a score.</p>
+
+<h2>Checks made</h2>
+<ul>
+<li>The chart-start test above (<span data-fill="cohort:validation.equalsListingDayStart" data-fmt="count"></span> of <span data-fill="cohort:validation.n" data-fmt="count"></span> exact).</li>
+<li>For <span data-fill="cohort:validation.onchainCoinIdMatches" data-fmt="count"></span> of <span data-fill="cohort:counts.used" data-fmt="count"></span> used tokens, GeckoTerminal's <code>coingecko_coin_id</code> equals the CoinGecko coin id the join produced, so the address-to-coin match is not a guess.</li>
+<li><code>npm run spotcheck</code> re-derives the wait of ten tokens straight from the raw responses, without the study's helpers, and compares. It re-reads the same API data, so it checks the arithmetic and the earliest-pool logic, not CoinGecko's data itself.</li>
+<li>Unit tests for the joins, wait, quantiles, indexing, comparisons, CSV, URL state, formatting and the proxy allowlist (<code>npm test</code>).</li>
+</ul>
+
+<h2>Limits</h2>
+<ul>
+<li>The exact cohort is the 200 newest listings, which span about 24 days. A month of listings is not every month.</li>
+<li>GeckoTerminal may not have a token's true first pool. If it came later than the real first market, the wait is too short.</li>
+<li>Tokens can be listed before or without a Solana pool. Those with no pool on GeckoTerminal cannot be measured.</li>
+<li>For some tokens, GeckoTerminal lists only the pool made after a launchpad graduation (many tickets in the waiting room show PumpSwap as their first pool). Their real first market may be older, so their age may be understated.</li>
+<li>Tokens with more than 200 pools cannot have their first pool established. They tend to be the busier ones.</li>
+<li>Liquidity for listed tokens is read after listing. Volume and price paths are not causal.</li>
+<li>Long-view dates are approximate, good to a day, and early quarters lack pool coverage.</li>
+<li>Pool volume on Solana includes bots, wash trading and routing between pools. Volume is as GeckoTerminal reports it.</li>
+<li>Median and quartiles of small groups move a lot. Counts are shown for that reason.</li>
+</ul>
+
+<h2>Rerun the study</h2>
+<pre class="cmd">npm install        (only needed to refresh fonts; the study and the page have no dependencies)
+export COINGECKO_API_KEY=your-key
+npm run study      (about 4,000 calls on a cold cache, a few hundred when cached)
+npm run spotcheck
+npm test
+npm run dev        (http://localhost:8803)</pre>
+<p>Options for the study: <code>--refresh</code> ignores the cache, <code>--skip-long</code> reuses the saved long view. The raw cache is in <code>study/.cache/</code> and is not committed. Run it again on another day and the scorecard scores the earlier waiting room.</p>
+<p class="muted">Last study run: <span data-fill="meta:generatedAt" data-fmt="datetime"></span>. Data by CoinGecko API.</p>
+</main>
+<footer class="wrap site-foot"><p class="credit">Data by CoinGecko API</p><p><a href="./">Back to the study</a></p></footer>
+</body>
+</html>
