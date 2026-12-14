@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import handler, { resolve, rateCheck, ALLOWLIST, LIMIT_PER_MINUTE, _resetForTests } from '../api/cg.js';
+
+process.env.VERCEL = '1'; // trust x-forwarded-for in these tests, as on Vercel
+import handler, { resolve, rateCheck, clientIp, ALLOWLIST, LIMIT_PER_MINUTE, MAX_TRACKED, _hitCount, _resetForTests } from '../api/cg.js';
 
 const MINT = '7hmVkPXmVagxoptAEpx4jBzZVHwGLdFj6c1y42qxpump';
 
@@ -100,4 +102,47 @@ test('upstream errors become short plain JSON, caching works, the key is never e
     assert.equal(noKey.status, 500);
     assert.equal(noKey.body.error, 'not_configured');
   } finally { globalThis.fetch = realFetch; }
+});
+
+test('the rate map has a hard cap, oldest dropped first, even inside one window', () => {
+  _resetForTests();
+  const t = 1_700_000_000_000;
+  for (let i = 0; i < MAX_TRACKED + 500; i++) rateCheck(`10.${i >> 16}.${(i >> 8) & 255}.${i & 255}`, t);
+  assert.equal(_hitCount(), MAX_TRACKED);
+  assert.equal(rateCheck('10.0.0.0', t).ok, true); // the oldest was evicted, so it starts over
+  _resetForTests();
+});
+
+test('client address: forwarding headers only on Vercel', () => {
+  const req = { headers: { 'x-forwarded-for': '203.0.113.5, 10.0.0.1', 'x-real-ip': '198.51.100.1' }, socket: { remoteAddress: '127.0.0.1' } };
+  assert.equal(clientIp(req), '203.0.113.5');
+  delete process.env.VERCEL;
+  assert.equal(clientIp(req), '127.0.0.1');
+  process.env.VERCEL = '1';
+});
+
+test('upstream budget breaker: past the hourly limit, cache still answers and the rest get 503', async () => {
+  _resetForTests();
+  process.env.COINGECKO_API_KEY = 'TESTKEY-not-real';
+  process.env.UPSTREAM_HOURLY_LIMIT = '2';
+  const realFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; return new Response(JSON.stringify({ data: {} }), { status: 200 }); };
+  try {
+    const page = (n) => ({ path: `/onchain/networks/solana/tokens/${MINT}/pools`, page: String(n) });
+    assert.equal((await call(page(1), { ip: '6.6.6.1' })).status, 200);
+    assert.equal((await call(page(2), { ip: '6.6.6.2' })).status, 200);
+    const third = await call(page(3), { ip: '6.6.6.3' });
+    assert.equal(third.status, 503);
+    assert.equal(third.body.error, 'upstream_busy');
+    assert.ok(Number(third.headers['Retry-After']) > 0);
+    assert.ok(!JSON.stringify(third).includes('TESTKEY'));
+    assert.equal((await call(page(1), { ip: '6.6.6.4' })).status, 200); // cached
+    assert.equal(calls, 2);
+  } finally {
+    globalThis.fetch = realFetch;
+    delete process.env.UPSTREAM_HOURLY_LIMIT;
+    delete process.env.COINGECKO_API_KEY;
+    _resetForTests();
+  }
 });

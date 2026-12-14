@@ -44,21 +44,46 @@ export function resolve(path, query) {
   return { status: 404, error: 'not_allowed', message: 'That path is not available through this proxy.' };
 }
 
+// Per-instance breaker on calls to the data provider, so allowlisted cache-busting cannot burn the monthly budget.
+// Counts upstream calls in a rolling hour; past the limit, no more upstream calls until old ones age out.
+// Limit: UPSTREAM_HOURLY_LIMIT (default 1500). The list never holds more than the limit.
+const budgetCalls = [];
+export const DEFAULT_HOURLY_LIMIT = 1500;
+export const BUSY_MESSAGE = "This site has used its data allowance for the hour. Try again later.";
+
+/** Returns 0 and records a call when an upstream call may go ahead, otherwise the seconds until one may. */
+export function takeUpstreamBudget(now = Date.now()) {
+  const env = Number(process.env.UPSTREAM_HOURLY_LIMIT);
+  const limit = Number.isFinite(env) && env >= 1 ? Math.floor(env) : DEFAULT_HOURLY_LIMIT;
+  while (budgetCalls.length && now - budgetCalls[0] >= 3600000) budgetCalls.shift();
+  if (budgetCalls.length >= limit) return Math.max(1, Math.ceil((3600000 - (now - budgetCalls[budgetCalls.length - limit])) / 1000));
+  budgetCalls.push(now);
+  return 0;
+}
+export const _resetBudget = () => { budgetCalls.length = 0; };
+
 // ---- memory cache and rate guard (per server instance)
 const cache = new Map();
 const MAX_CACHE = 400;
 const hits = new Map();
 export const LIMIT_PER_MINUTE = 90;
 
+export const MAX_TRACKED = 5000;
 export function rateCheck(ip, now = Date.now()) {
   const win = Math.floor(now / 60000);
   const h = hits.get(ip);
-  if (!h || h.win !== win) { hits.set(ip, { win, n: 1 }); if (hits.size > 5000) for (const [k, v] of hits) if (v.win !== win) hits.delete(k); return { ok: true }; }
+  if (!h || h.win !== win) {
+    hits.delete(ip); // re-insert so the map stays ordered by last window start
+    hits.set(ip, { win, n: 1 });
+    while (hits.size > MAX_TRACKED) hits.delete(hits.keys().next().value); // hard cap, oldest first
+    return { ok: true };
+  }
   h.n++;
   return h.n > LIMIT_PER_MINUTE ? { ok: false, retryAfter: 60 - Math.floor((now % 60000) / 1000) } : { ok: true };
 }
 
-export function _resetForTests() { cache.clear(); hits.clear(); }
+export function _resetForTests() { cache.clear(); hits.clear(); _resetBudget(); }
+export const _hitCount = () => hits.size;
 
 function send(res, status, body, headers = {}) {
   res.statusCode = status;
@@ -68,7 +93,20 @@ function send(res, status, body, headers = {}) {
   res.end(typeof body === 'string' ? body : JSON.stringify(body));
 }
 
-const clientIp = (req) => String((req.headers && (req.headers['x-forwarded-for'] || req.headers['x-real-ip'])) || (req.socket && req.socket.remoteAddress) || 'unknown').split(',')[0].trim();
+/**
+ * The caller's address. On Vercel (process.env.VERCEL is set) the platform overwrites x-forwarded-for with the
+ * client's address, so its first entry is trusted; x-real-ip, also set by Vercel, is the fallback.
+ * Anywhere else (the local dev server) those headers come from the client, so the socket address is used.
+ */
+export function clientIp(req) {
+  const h = req.headers || {};
+  let ip = '';
+  if (process.env.VERCEL) {
+    const xf = h['x-forwarded-for'];
+    ip = (Array.isArray(xf) ? xf[0] : typeof xf === 'string' ? xf : '').split(',')[0].trim() || String(h['x-real-ip'] || '').trim();
+  }
+  return (ip || (req.socket && req.socket.remoteAddress) || 'unknown').slice(0, 64);
+}
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') return send(res, 405, { error: 'method_not_allowed', message: 'Only GET is supported.' }, { Allow: 'GET', 'Cache-Control': 'no-store' });
@@ -86,6 +124,12 @@ export default async function handler(req, res) {
 
   const key = process.env.COINGECKO_API_KEY;
   if (!key) return send(res, 500, { error: 'not_configured', message: 'This server has no CoinGecko key set, so live look-ups are off. The study data on the page still works.' }, { 'Cache-Control': 'no-store' });
+
+  const wait = takeUpstreamBudget();
+  if (wait) {
+    if (hit && hit.status === 200) return send(res, 200, hit.body, { 'Cache-Control': 'no-store', 'X-Cache': 'stale' });
+    return send(res, 503, { error: 'upstream_busy', message: BUSY_MESSAGE }, { 'Retry-After': String(wait), 'Cache-Control': 'no-store' });
+  }
 
   let up;
   try {

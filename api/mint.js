@@ -53,12 +53,33 @@ const hits = new Map();
 export function _resetForTests() { cache.clear(); hits.clear(); }
 export const _hitCount = () => hits.size;
 
+export const MAX_TRACKED = 5000;
 export function rate(ip, now = Date.now()) {
   const win = Math.floor(now / 60000);
   const h = hits.get(ip);
-  if (!h || h.win !== win) { hits.set(ip, { win, n: 1 }); if (hits.size > 5000) for (const [k, v] of hits) if (v.win !== win) hits.delete(k); return { ok: true }; }
+  if (!h || h.win !== win) {
+    hits.delete(ip); // re-insert so the map stays ordered by last window start
+    hits.set(ip, { win, n: 1 });
+    while (hits.size > MAX_TRACKED) hits.delete(hits.keys().next().value); // hard cap, oldest first
+    return { ok: true };
+  }
   h.n++;
   return h.n > LIMIT_PER_MINUTE ? { ok: false, retryAfter: 60 - Math.floor((now % 60000) / 1000) } : { ok: true };
+}
+
+/**
+ * The caller's address. On Vercel (process.env.VERCEL is set) the platform overwrites x-forwarded-for with the
+ * client's address, so its first entry is trusted; x-real-ip, also set by Vercel, is the fallback.
+ * Anywhere else (the local dev server) those headers come from the client, so the socket address is used.
+ */
+export function clientIp(req) {
+  const h = req.headers || {};
+  let ip = '';
+  if (process.env.VERCEL) {
+    const xf = h['x-forwarded-for'];
+    ip = (Array.isArray(xf) ? xf[0] : typeof xf === 'string' ? xf : '').split(',')[0].trim() || String(h['x-real-ip'] || '').trim();
+  }
+  return (ip || (req.socket && req.socket.remoteAddress) || 'unknown').slice(0, 64);
 }
 
 function send(res, status, body, headers = {}) {
@@ -85,8 +106,7 @@ export default async function handler(req, res) {
   if (typeof address !== 'string' || !ADDRESS.test(address) || Object.keys(query).some((k) => k !== 'address')) {
     return send(res, 400, { error: 'bad_request', message: 'Give one Solana address as ?address=.' }, { 'Cache-Control': 'no-store' });
   }
-  const ip = String((req.headers && (req.headers['x-forwarded-for'] || req.headers['x-real-ip'])) || (req.socket && req.socket.remoteAddress) || 'unknown').split(',')[0].trim();
-  const r = rate(ip);
+  const r = rate(clientIp(req));
   if (!r.ok) return send(res, 429, { error: 'rate_limited', message: `Too many look-ups from this connection. Try again in ${r.retryAfter} seconds.`, retryAfter: r.retryAfter }, { 'Retry-After': String(r.retryAfter), 'Cache-Control': 'no-store' });
 
   const hit = cache.get(address);

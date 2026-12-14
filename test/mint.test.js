@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import handler, { parseMintAccount, readMint, rate, _hitCount, _resetForTests } from '../api/mint.js';
+
+process.env.VERCEL = '1'; // trust x-forwarded-for in these tests, as on Vercel
+import handler, { parseMintAccount, readMint, rate, clientIp, MAX_TRACKED, _hitCount, _resetForTests } from '../api/mint.js';
 import { summarizeMints } from '../study/mints.mjs';
 
 const MINT = '7hmVkPXmVagxoptAEpx4jBzZVHwGLdFj6c1y42qxpump';
@@ -68,12 +70,18 @@ test('summarizeMints counts active and revoked authorities', () => {
   assert.deepEqual(summarizeMints(all, ['a', 'b', 'missing']), { n: 2, mintRevoked: 1, mintActive: 1, freezeNone: 2, freezeActive: 0, token2022: 1 });
 });
 
-test('the rate map does not grow without bound', () => {
+test('the rate map has a hard cap, oldest dropped first, even inside one window', () => {
   _resetForTests();
   const t = 1_700_000_000_000;
-  for (let i = 0; i < 5001; i++) rate(`10.${i >> 16}.${(i >> 8) & 255}.${i & 255}`, t);
-  assert.equal(_hitCount(), 5001);
-  rate('192.0.2.1', t + 60_000); // a new minute: old entries are dropped
-  assert.equal(_hitCount(), 1);
+  for (let i = 0; i < MAX_TRACKED + 500; i++) rate(`10.${i >> 16}.${(i >> 8) & 255}.${i & 255}`, t);
+  assert.equal(_hitCount(), MAX_TRACKED);
   _resetForTests();
+});
+
+test('client address: forwarding headers only on Vercel, socket address otherwise', () => {
+  const req = { headers: { 'x-forwarded-for': '203.0.113.5, 10.0.0.1' }, socket: { remoteAddress: '127.0.0.1' } };
+  assert.equal(clientIp(req), '203.0.113.5');
+  delete process.env.VERCEL;
+  assert.equal(clientIp(req), '127.0.0.1');
+  process.env.VERCEL = '1';
 });
