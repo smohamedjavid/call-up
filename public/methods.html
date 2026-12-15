@@ -28,9 +28,15 @@
 <ul>
 <li><strong>First pool</strong>: the earliest <code>pool_created_at</code> among all pools GeckoTerminal lists for the token on Solana. It is when the first market existed, not when the first trade happened, and GeckoTerminal may not hold a token's true first pool.</li>
 <li><strong>Listed</strong>: the moment the coin appears on CoinGecko's main site. For the exact cohort this is <code>activated_at</code> from <code>/coins/list/new</code>, to the second. For older tokens it is approximated (see the long view).</li>
-<li><strong>Wait</strong>: listed minus first pool. A negative wait means CoinGecko listed the token before the first pool GeckoTerminal knows about. These cases are counted and shown apart. They are not errors to hide and they are not used in medians.</li>
+<li><strong>Wait</strong>: listed minus first pool. A negative wait means CoinGecko listed the token before the first pool GeckoTerminal knows about. These cases are counted and shown apart, and are not used in medians.</li>
 </ul>
 <p>Call-Up says nothing about why CoinGecko lists a token or how long a review takes. Those are CoinGecko's decisions. For the rules, read <a href="https://support.coingecko.com/hc/en-us/articles/7291312302617-How-to-list-new-cryptocurrencies-on-CoinGecko" target="_blank" rel="noopener">CoinGecko's own listing guide</a>. A wait is the time that passed; it does not measure how long a review took, because the date a project applied is not in any data used here.</p>
+
+<h2>How durations are written</h2>
+<p>One rule, in one function (<code>duration</code> in <code>public/js/lib/format.js</code>), is used for the board, the chart labels, the look-up sentence, the share card and the README. Under a day it is whole hours, to the nearest hour. From a day it is days to one decimal, and from ten days whole days. So 3.072 days reads 3.1 days everywhere, and 0.848 days reads 20 hours. A percentile is written as "about 20 hours or less", because it is rounded.</p>
+
+<h2>Tokens with 200 or more pools</h2>
+<p>GeckoTerminal returns at most 200 pools for a token (ten pages of twenty). If a token has that many or more, its first pool cannot be pinned down, so the page shows no wait for it: no number on the ticket or the share card, no place among the other tokens. For a listed token in the exact cohort the listing time is exact and the earliest readable pool can only be later than the true first pool, so "at least this long" is true, and it is shown once, labelled. For a token looked up live the listing time is approximate (the first chart point, to about a day), which does not carry that guarantee, so it gets no number at all.</p>
 
 <h2>The exact cohort</h2>
 <ol>
@@ -59,8 +65,11 @@
 <p>This describes what happened around listings. It cannot say what listing did: tokens are listed after they have traded for days, new tokens usually lose volume by themselves, and there is no comparison group of tokens that were not listed.</p>
 
 <h2>The waiting room and the scorecard</h2>
-<p>Pools are read from <code>trending_pools</code> (5 pages), <code>pools</code> sorted by 24-hour volume (10 pages) and <code>new_pools</code> (5 pages). Their base tokens are looked up in batches of 30 with <code>tokens/multi</code>. A token goes in the queue when its <code>coingecko_coin_id</code> is empty and it traded at least <span data-fill="waiting:threshold.minVolumeH24" data-fmt="usd"></span> in the last 24 hours. That line is a choice, not a rule. A missing coin id can mean that nobody applied, that the project is in review, or that CoinGecko declined to list it. This study cannot tell which.</p>
+<p>Pools are read from <code>trending_pools</code> (5 pages), <code>pools</code> sorted by 24-hour volume (10 pages) and <code>new_pools</code> (5 pages). Their base tokens are looked up in batches of 30 with <code>tokens/multi</code>. A token is saved as a ticket when its <code>coingecko_coin_id</code> is empty and it traded at least <span data-fill="waiting:threshold.minVolumeH24" data-fmt="usd"></span> in the last 24 hours. That line is a choice, not a rule. A missing coin id can mean that nobody applied, that the project is in review, or that CoinGecko declined to list it. This study cannot tell which.</p>
 <p>Each run writes <code>public/data/waiting-room/&lt;date&gt;.json</code> with the list, its sha-256 fingerprint and the run time. A later run reads every earlier file, looks the same addresses up again, and records which now have a coin id and, when the coin is among the 200 newest, the time between the saved run and the listing. With one run saved the scorecard says so and shows no result. Same-day reruns overwrite that day's file. At this run, <span data-fill="score:runsSaved" data-fmt="count"></span> run is saved.</p>
+
+<p><strong>What is shown.</strong> The saved list is never edited. When the page reads it, three things are applied. Tickets that share a name and symbol are look-alikes and become one row that says how many share the name; the row carries the numbers of the member with most liquidity and is not presented as waiting for a listing. Tickets with liquidity under $<span data-rule="liq"></span> are left out, because there is no market to measure. Tickets whose 24-hour volume is more than <span data-rule="turn"></span> times their liquidity are left out as implausible; the highest ratio among the listed cohort tokens was about 70. Each ticket is counted once, so single tokens, tickets inside look-alike sets and the two kinds left out add up to the tickets saved. The counts on the page say what they are counts of.</p>
+<p><strong>Scoring.</strong> <code>npm run score</code> (or a full <code>npm run study</code> on a later day) reads each earlier saved list, looks the same addresses up again, and counts those with a coin id now whose listing time in <code>/coins/list/new</code> is after the list was written. Until 24 hours have passed since a list was written, "listed within a day" is not final, and the page says when it will be. It never rewrites a saved list.</p>
 
 <h2>Look-up and founder check</h2>
 <p>A token that is in the study is read from the saved files. Any other address goes through the proxy at <code>/api/cg</code>, which reads the token, its info, all its pools (up to ten pages), the last 168 hours of candles on its three deepest pools, and for a listed token the new-coins list or the first point of its chart. The proxy accepts GET only, only these exact paths, and only the parameters named for each:</p>
@@ -73,7 +82,7 @@
 <tr><td><code>/coins/{id}/market_chart/range</code></td><td>from, to; vs_currency is fixed to usd</td></tr>
 <tr><td><code>/coins/list/new</code></td><td>none</td></tr>
 </tbody></table></div>
-<p>The founder check sets the token's time since first pool, liquidity, seven-day volume, pool count and filled-in public information against the exact cohort. It reports where the value sits against the middle half of the cohort and the share of the cohort below it. It gives no score and no promise. The cohort's liquidity and pool counts are read at the study date, after listing, so they can be higher than they were on the day.</p>
+<p>The founder check starts with the token's mint and freeze authority, read from Solana. Then it sets the token's time since first pool, liquidity, seven-day volume, pool count and filled-in public information against the exact cohort. It reports where the value sits against the middle half of the cohort and the share of the cohort below it. It gives no score and no promise. The cohort's liquidity and pool counts are read at the study date, after listing, so they can be higher than they were on the day.</p>
 
 <h2>What the chain says</h2>
 <p>For a token you look up, <code>/api/mint</code> asks a public Solana RPC for the token's mint account (<code>getAccountInfo</code> with <code>jsonParsed</code>, nothing else) and reports the mint authority (who can still create supply), the freeze authority (who can freeze token accounts), decimals, supply and the token program. The study reads the same for every cohort and waiting-room token (<span data-fill="mints:cohort.n" data-fmt="count"></span> and <span data-fill="mints:waiting.n" data-fmt="count"></span> tokens): the mint authority is revoked for <span data-fill="mints:cohort.mintRevoked" data-fmt="count"></span> and <span data-fill="mints:waiting.mintRevoked" data-fmt="count"></span> of them. These are read at the study date. An authority can be revoked but not restored, so a token that reads as revoked today may have been active when it was listed. It is shown as a fact about the token, not as a score.</p>
@@ -92,7 +101,7 @@
 <li>GeckoTerminal may not have a token's true first pool. If it came later than the real first market, the wait is too short.</li>
 <li>Tokens can be listed before or without a Solana pool. Those with no pool on GeckoTerminal cannot be measured.</li>
 <li>For some tokens, GeckoTerminal lists only the pool made after a launchpad graduation (many tickets in the waiting room show PumpSwap as their first pool). Their real first market may be older, so their age may be understated.</li>
-<li>Tokens with more than 200 pools cannot have their first pool established. They tend to be the busier ones.</li>
+<li>Tokens with 200 or more pools cannot have their first pool established, so they get no wait. They tend to be the busier ones, and well-known tokens are often among them.</li>
 <li>Liquidity for listed tokens is read after listing. Volume and price paths are not causal.</li>
 <li>Long-view dates are approximate, good to a day, and early quarters lack pool coverage.</li>
 <li>Pool volume on Solana includes bots, wash trading and routing between pools. Volume is as GeckoTerminal reports it.</li>
@@ -106,7 +115,7 @@ npm run study      (about 4,000 calls on a cold cache, a few hundred when cached
 npm run spotcheck
 npm test
 npm run dev        (http://localhost:8803)</pre>
-<p>Options for the study: <code>--refresh</code> ignores the cache, <code>--skip-long</code> reuses the saved long view. The raw cache is in <code>study/.cache/</code> and is not committed. Run it again on another day and the scorecard scores the earlier waiting room.</p>
+<p>A look-up of a token that is not in the study needs the key on the server. The example buttons use saved look-ups in <code>public/data/examples.json</code> (<code>node study/examples.mjs</code> rewrites them), dated on the page. Options for the study: <code>--refresh</code> ignores the cache, <code>--skip-long</code> reuses the saved long view. The raw cache is in <code>study/.cache/</code> and is not committed. Run it again on another day and the scorecard scores the earlier waiting room.</p>
 <p class="muted">Last study run: <span data-fill="meta:generatedAt" data-fmt="datetime"></span>. Data by CoinGecko API.</p>
 </main>
 <footer class="wrap site-foot"><p class="credit">Data by CoinGecko API</p><p><a href="./">Back to the study</a></p></footer>

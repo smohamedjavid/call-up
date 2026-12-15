@@ -1,5 +1,6 @@
 // Fills the numbers on the methods page from the saved study files.
 import { count, days, usd, date, dateTime } from './lib/format.js';
+import { MIN_LIQUIDITY_USD, MAX_TURNOVER } from './lib/lookalike.js';
 
 const files = { cohort: 'data/cohort.json', long: 'data/long-view.json', waiting: 'data/waiting-room.json', score: 'data/scorecard.json', meta: 'data/meta.json', mints: 'data/mints.json' };
 const data = {};
@@ -26,3 +27,5 @@ if (data.long) {
   for (const [k, v] of Object.entries(d)) { const li = document.createElement('li'); li.textContent = `${count(v)}: ${names[k] || k}`; list.append(li); }
   const li = document.createElement('li'); li.textContent = `Kept: ${count(data.long.kept)} of ${count(data.long.sampled)}.`; list.append(li);
 }
+
+for (const el of document.querySelectorAll('[data-rule]')) el.textContent = String(el.dataset.rule === 'liq' ? MIN_LIQUIDITY_USD : MAX_TURNOVER);

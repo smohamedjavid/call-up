@@ -9,7 +9,7 @@ const MESSAGES = {
   not_found: 'CoinGecko has no record of that.',
   rate_limited: 'Too many look-ups in a short time. Wait a minute and try again.',
   busy: 'CoinGecko is limiting requests right now. Try again in a minute.',
-  not_configured: 'Live look-ups are switched off on this server because it has no CoinGecko key. Tokens in the study still work.',
+  not_configured: 'A live look-up needs a CoinGecko key on the server, and this server has none. The study and the example tokens still work without one.',
   failed: 'The look-up failed. Try again in a moment.',
 };
 
@@ -32,7 +32,7 @@ export async function api(path, params = {}) {
   if (res.status === 429) throw new LiveError('rate_limited', (body && body.message) || MESSAGES.rate_limited);
   if (res.status === 503) throw new LiveError('busy', MESSAGES.busy);
   if (code === 'not_configured') throw new LiveError('not_configured', MESSAGES.not_configured);
-  if (res.status === 400) throw new LiveError('bad_request', (body && body.message) || 'That input was not accepted.');
+  if (res.status === 400) throw new LiveError('bad_request', 'That was not accepted. Check the spelling, or paste the token\'s Solana address.');
   throw new LiveError('failed', (body && body.message) || MESSAGES.failed);
 }
 

@@ -1,45 +1,64 @@
 # Call-Up
 
-How long does a Solana token wait between its first pool and its CoinGecko listing?
+<!-- LEAD: fill these two lines before submitting
+Live site: (link)
+Video, 3 minutes: (link)
+-->
 
-A Solana token starts trading the minute its first pool exists. It appears on CoinGecko's main site only once it is listed. Nobody had measured the gap between the two. Call-Up does, from CoinGecko's own data, and turns it into two tools: a look-up that shows where any token stands, and a founder check that sets an unlisted token against tokens on the day they were listed.
+![Now serving: the median Solana token waited 3.1 days between its first pool and its CoinGecko listing](docs/home.png)
+
+| What goes with a short wait | What changes at the listing |
+|---|---|
+| ![Launchpad first pools were tracked sooner](docs/short-wait.png) | ![Volume is already falling when the listing arrives](docs/listing-effect.png) |
+
+**Solana tokens waited a median of 3.1 days between their first pool and their CoinGecko listing (n = 63 tokens, listed 20 Nov to 14 Dec 2026).**
 
 Entry for the CoinGecko x Superteam Long Tail hackathon, Analytics track. Data by CoinGecko API.
 
+A Solana token starts trading the minute its first pool exists. It reaches CoinGecko's main site only when it is listed. Call-Up measures the gap from CoinGecko's own data, and turns it into a look-up that shows where any token stands and a founder check that sets an unlisted token against tokens on the day they were listed.
+
 ## The finding
 
-From the 63 Solana tokens among CoinGecko's 200 newest listings (listed 21 Nov to 14 Dec 2026, to the second):
+The sample is the 63 Solana tokens among CoinGecko's 200 newest listings. Listing times are exact, to the second.
 
-- **The median wait is 3.1 days.** The middle half waited 1.1 to 13.3 days, one in ten waited under 20 hours and one in ten over 38 days. The longest waited 315 days. 11 of 63 waited under a day, 40 of 63 under a week, 8 over 30 days.
-- 72 of the 200 are on Solana. 63 were used. 8 have more than 200 pools, so their first pool cannot be pinned down (counted at their shortest possible wait, the median would be at least 3.3 days). 1 also exists on other chains and was left out.
-- **0 of the 63 were listed before their first known pool** in the exact cohort. In the approximate long view, 56 of 827 kept tokens were, and they are counted apart.
-- **No clear difference** in wait by exchange of the first pool, launchpad or not, early volume or liquidity inside the exact cohort (shuffle test, 15% to 45% of shuffles gave a spread as large). In the older, approximate sample of 771 tokens there is a clear difference: first pools on pump.fun and PumpSwap waited a median of about 2 days, on Raydium and Meteora DBC about 8 days, and launchpad launches 2.5 days against 5.4 days for other first pools. It is approximate and not adjusted for anything.
-- **The listing itself shows no pop** in the median token. Volume was already falling into the listing (the day before it was 1.8 times the listing day, the day after 0.5 times) and price drifted down slowly (0.88 the day after, 0.81 three days after). Of 28 tokens with three full days either side, 20 traded less volume in the three days after than in the three before. This is what happened around listings, not what listing did.
-- Tokens that trade heavily and have no coin id today: 163 are in the waiting room, written on 14 Dec 2026 UTC. The scorecard has one run, so it says that plainly and scores nothing yet.
+- **Median wait 3.1 days.** The middle half waited 1.1 to 13 days. One in ten waited about 20 hours or less, one in ten about 38 days or more, the longest 315 days. 11 of 63 waited under a day, 40 under a week, 8 over 30 days.
+- **Left out of the 63:** 8 tokens with 200 or more pools, whose first pool cannot be pinned down (counted at their shortest possible wait, the median would be at least 3.3 days), and 1 that also exists on other chains.
+- **None of the 63 was listed before its first known pool.**
+- **One clear difference, in a longer and rougher sample.** Of 771 older tokens with approximate dates, first pools on launchpads were tracked sooner: a median of about 2.5 days against 5.4. It is not adjusted for anything. In the exact cohort, exchange, launchpad, early volume and liquidity showed no clear difference.
+- **No pop at the listing.** The median token's volume was already falling into the listing: the day after it was 0.48 of the listing day, and 20 of 28 tokens with three full days either side traded less after than before. This is what happened around listings, not what listing did.
+- **The waiting room.** 163 tokens that trade heavily and had no coin id were saved on 14 Dec 2026. Collapsing look-alikes and leaving out drained or implausible rows leaves 26 rows. The scorecard checks the saved list against later listings; its numbers are on the page and in `public/data/scorecard.json`.
 
 Nothing here describes CoinGecko's criteria, fees or review times. Those are CoinGecko's. See [CoinGecko's own listing guide](https://support.coingecko.com/hc/en-us/articles/7291312302617-How-to-list-new-cryptocurrencies-on-CoinGecko).
 
-## Who it is for
-
-- A founder waiting for a listing: see how long others waited, and where your token's age, liquidity, volume, pool count and public information stand against tokens on the day they were listed. A comparison, not a score or a promise.
-- A trader or analyst: see what happens to volume and price around a listing, token by token, with the count behind every point.
-- Anyone curious about how CoinGecko's coin list grows, with every table downloadable as CSV.
+A token with 200 or more pools (Bonk, dogwifhat) has no wait on the page. GeckoTerminal returns at most 200 pools, so its first pool cannot be pinned down, and Call-Up says that instead of guessing.
 
 ## Try it in 90 seconds
 
 ```
-npm run dev          # http://localhost:8803, no install needed
+npm run dev          # http://localhost:8803, no install and no key needed
 ```
 
-1. The top of the page is the finding and every token as a ticket on a time axis. Hover or focus a ticket (arrow keys move between them) to see its name and wait.
-2. Under "Look up a token" press an example chip, or paste any Solana token address, or type a name. A listed token shows its first pool, its listing time and where it sits among its cohort. An unlisted token shows how long it has traded and the founder check.
-3. Press "Make share card" for a PNG ("Bitcoin Cat waited 2 days 21 hours"), "Copy link" for a URL that reopens the same token. Back and forward work.
-4. Scroll: the longer view, what goes with a short wait, what changes at the listing, the waiting room (press a ticket to look it up), and the scorecard.
-5. "Methods" says how every number is made and every limit.
+1. The top is the finding and every token as a ticket on a time axis. Hover or focus a ticket (arrow keys move between them).
+2. Under "Look up a token" press an example (Drift is listed and well known, the others are a long-tail token and an unlisted one), or paste a Solana address, or type a name. The examples work without a key: they are saved look-ups, dated on the page.
+3. "Make share card" saves a PNG, "Copy link" reopens the same token.
+4. Scroll: the longer view, what goes with a short wait, what changes at the listing, the waiting room, the scorecard. "Methods" says how every number is made.
 
-Live look-ups of tokens outside the study need a CoinGecko key on the server (see below). Without one, everything in the study still works and a live look-up says so in plain words.
+A look-up of a token outside the study needs a CoinGecko key on the server. Without one the page says so in plain words and everything saved still works.
 
-## How CoinGecko data drives it
+## What is and is not on Solana
+
+On Solana:
+
+- The subject is Solana tokens: their mint addresses and their pools (Raydium, PumpSwap, pump.fun, Meteora, Orca and others), with the time each pool was created, read through GeckoTerminal's on-chain endpoints.
+- For any token you look up, `api/mint.js` reads its mint account from a public Solana RPC (`getAccountInfo`, jsonParsed, one method on one address; set `SOLANA_RPC_URL` to use your own). The founder check starts with it: whether the mint authority is revoked or still active, whether a freeze authority exists, decimals, supply and token program. The study read the same for all 226 cohort and waiting-room tokens as they stood at the study date. All have the mint authority revoked and no freeze authority, so that is the norm among tokens that trade heavily or were listed.
+
+Not on Solana:
+
+- The page sends no transaction and holds no wallet.
+- The saved waiting-room list has a sha-256 fingerprint in the repository. That fingerprint is not published on chain, and nothing is committed to a Solana program.
+- Listing times and coin ids come from CoinGecko, not from the chain.
+
+## CoinGecko endpoints used
 
 | Endpoint | Used for |
 | --- | --- |
@@ -49,26 +68,21 @@ Live look-ups of tokens outside the study need a CoinGecko key on the server (se
 | `/onchain/networks/solana/tokens/{address}/info` | Website, socials, description, image: the public-information check |
 | `/onchain/networks/solana/tokens/{address}/pools` | Every pool (all pages): the first pool, pool count, exchange |
 | `/onchain/networks/solana/pools/{pool}/ohlcv/{day,hour}` | Volume before listing, early volume, the listing effect |
-| `/onchain/networks/solana/tokens/multi/{addresses}` | Listed or not, for the waiting room and scorecard |
+| `/onchain/networks/solana/tokens/multi/{addresses}` | Listed or not, for the waiting room and the scorecard |
 | `/onchain/networks/solana/trending_pools`, `/pools`, `/new_pools` | Where waiting-room tokens come from |
 | `/onchain/search/pools` | Look-up by name |
 | `/coins/{id}/market_chart/range` | First tracked day, for the approximate long view and older tokens |
 
 The key is only ever sent from the server (the study and `api/cg.js`). It is not in the page, the data files or the repository.
 
-## How Solana is used
-
-- **Pools.** The subject is Solana tokens: their mint addresses, their pools (Raydium, PumpSwap, pump.fun, Meteora, Orca and others) and the moment each pool was created on Solana, read through GeckoTerminal's on-chain endpoints.
-- **The chain itself.** For any token you look up, `api/mint.js` reads its mint account from a public Solana RPC (`getAccountInfo`, jsonParsed, that one method on that one address; set `SOLANA_RPC_URL` to use your own endpoint). The ticket and the founder check say in plain words whether the mint authority is revoked or still active, whether a freeze authority exists, the decimals, the supply and the token program (Token-2022 extensions are named). The study reads the same for the 63 cohort tokens and the 163 waiting-room tokens: all 226 have the mint authority revoked and no freeze authority, so the founder check shows that as the norm among tokens that trade heavily or were listed. The cohort numbers are read at the study date and a revoked authority cannot be restored, so some may have been active on the listing day.
-- **Saved queue.** The waiting room is saved as dated files with a sha-256 fingerprint of the list, so a later run can show it was not edited. The page sends no transactions and holds no wallet; publishing that fingerprint on Solana is a small follow-up that has not been done.
-
 ## Run it
 
 ```
 npm run dev                         # page and proxy on http://localhost:8803
-npm test                            # 69 tests, node --test, no dependencies
+npm test                            # 104 tests, node --test, no dependencies
 export COINGECKO_API_KEY=...        # or put it in .env (see .env.example); needed for live look-ups
 npm run study                       # rebuilds public/data/ from the API (cache in study/.cache)
+npm run score                       # scores saved waiting-room lists against later listings; rewrites only scorecard.json
 npm run compare                     # rebuilds the group comparisons from the saved data, no key needed
 npm run mints                       # re-reads mint and freeze authorities from the Solana RPC, no CoinGecko key
 npm run spotcheck                   # re-derives ten tokens from the raw responses and compares
@@ -76,7 +90,7 @@ npm run spotcheck                   # re-derives ten tokens from the raw respons
 
 The page, the proxy, the study and the tests use Node built-ins only. `@fontsource` packages are dev dependencies used once to copy the four woff2 files in `public/fonts/` (Barlow 400 and 600, Barlow Condensed 600 and 800). `npm install` is only needed to refresh them.
 
-Study options: `--refresh` ignores the cache, `--skip-long` keeps the saved long view. A cold run is about 4,000 calls and takes around 15 minutes; a cached rerun is a few hundred. Run it again on another day and the scorecard scores the earlier waiting room.
+Study options: `--refresh` ignores the cache, `--skip-long` keeps the saved long view. A cold run is about 4,000 calls and takes around 15 minutes; a cached rerun is a few hundred. Run it again on another day and the scorecard scores the earlier waiting room. A saved list in `public/data/waiting-room/` is never rewritten.
 
 Deploy to Vercel as is: `public/` is served statically, `api/cg.js` is a serverless function (`export default async function handler(req, res)`), and `COINGECKO_API_KEY` is set as an environment variable. The proxy is GET only, allows seven exact path patterns (plus `api/mint.js` for the chain read) with checked parameters, caches in memory and with `Cache-Control: s-maxage`, limits each connection to 90 requests a minute, and turns upstream failures into short JSON errors.
 
@@ -94,7 +108,8 @@ Deploy to Vercel as is: `public/` is served statically, `api/cg.js` is a serverl
 - Liquidity and pool counts for listed tokens are read at the study date, not on the day of listing. GeckoTerminal does not keep reserve history.
 - The long view is approximate (about a day) and its early quarters lack pool coverage.
 - The listing effect has no comparison group and is not causal. Group comparisons are not adjusted for anything.
-- The waiting room does not say why a token has no coin id. It is not a recommendation.
-- The page was checked by running its code against a stand-in DOM and the real proxy, not in a browser. Layout and the share card canvas are unchecked.
+- The waiting room does not say why a token has no coin id. It is not a recommendation. Look-alikes share one row, and tickets with liquidity under $100 or a 24-hour volume above 100 times their liquidity are left out (see Methods).
+- The page was run in headless Chrome at 1280 and 390 px wide and its code is tested against a stand-in DOM. Other browsers are unchecked.
+- Durations use one rule: whole hours under a day, days to one decimal under ten days, whole days after. A percentile is written "about 20 hours or less".
 
 Data by CoinGecko API.

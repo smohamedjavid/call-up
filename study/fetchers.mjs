@@ -43,7 +43,7 @@ export async function firstTracked(coinId, nowSec) {
   return Math.floor(pts[0][0] / 1000);
 }
 
-export async function getMulti(mints) {
-  const r = await cg(`${NET}/tokens/multi/${mints.join(',')}`);
+export async function getMulti(mints, opts) {
+  const r = await cg(`${NET}/tokens/multi/${mints.join(',')}`, {}, opts);
   return r.data ? r.data.data.map((t) => t.attributes) : [];
 }

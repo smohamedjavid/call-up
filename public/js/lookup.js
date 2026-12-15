@@ -1,10 +1,26 @@
 // The look-up form: addresses, names, states, history.
 import { h, mount, clear, transition } from './dom.js';
-import { isMint, buildState } from './lib/urlstate.js';
+import { buildState } from './lib/urlstate.js';
+import { classifyInput, inputMessage } from './lib/lookupinput.js';
+import { buildWaitingRows } from './lib/lookalike.js';
 import { findInStudy, searchStudy, searchLive, liveModel } from './token.js';
 import { renderResult } from './result.js';
 import { LiveError } from './live.js';
 import { shortAddress } from './lib/format.js';
+
+/** The example chips, in order. Pure, so a test can check that every chip has a saved answer. */
+export function exampleChips(study) {
+  const picks = [];
+  const known = study.examples && study.examples.chips && study.examples.models ? study.examples.chips.filter((m) => study.examples.models[m]) : [];
+  for (const m of known.slice(0, 1)) picks.push({ mint: m, name: study.examples.models[m].name });
+  if (study.cohort && study.cohort.tokens.length) {
+    const t = study.cohort.tokens;
+    picks.push(t[Math.floor(t.length / 2)]);
+  }
+  const rows = study.waiting ? buildWaitingRows(study.waiting.queue).rows : [];
+  if (rows.length) picks.push(rows[0]);
+  return picks;
+}
 
 export function initLookup(study) {
   const form = document.getElementById('lookup-form');
@@ -21,11 +37,13 @@ export function initLookup(study) {
   }
 
   function problem(e, retry) {
-    const offline = e instanceof LiveError && (e.kind === 'offline' || e.kind === 'unreachable' || e.kind === 'not_configured');
-    show(h('div', { class: 'msg warn' },
-      h('p', { text: e instanceof LiveError ? e.message : 'Something went wrong while reading that token. Try again.' }),
+    const live = e instanceof LiveError;
+    const plain = live && e.kind === 'not_configured';
+    const offline = live && (e.kind === 'offline' || e.kind === 'unreachable' || plain);
+    show(h('div', { class: plain ? 'msg' : 'msg warn' },
+      h('p', { text: live ? e.message : 'Something went wrong while reading that token. Try again.' }),
       h('div', { class: 'tools' },
-        retry && !(e instanceof LiveError && ['not_found', 'bad_request', 'not_configured'].includes(e.kind)) ? h('button', { class: 'btn small', type: 'button', onclick: retry }, 'Try again') : null,
+        retry && !(live && ['not_found', 'bad_request', 'not_configured'].includes(e.kind)) ? h('button', { class: 'btn small', type: 'button', onclick: retry }, 'Try again') : null,
         offline ? h('span', { class: 'small muted', text: 'Tokens that are in the study still work. Pick one of the examples above.' }) : null)));
   }
 
@@ -70,7 +88,7 @@ export function initLookup(study) {
       if (all.length === 1) { busy(false); return resolveMint(all[0].mint, { push }); }
       if (!all.length) {
         show(h('div', { class: 'msg warn' }, h('p', { text: `Nothing matched "${term}".` }),
-          h('p', { text: liveError ? `${liveError.message} Searching the study found nothing either.` : 'Try the token address instead. It is the long code on its page at GeckoTerminal or CoinGecko.' })));
+          h('p', { text: liveError ? `${liveError.message} The study has nothing under that name either.` : 'Try the token address instead. It is the long code on its page at GeckoTerminal or CoinGecko.' })));
       } else {
         show(h('div', null, h('p', { text: `${all.length} matches for "${term}". Pick one.` }),
           h('ul', { class: 'pick' }, all.map((x) => h('li', null, h('button', { type: 'button', onclick: () => resolveMint(x.mint) },
@@ -81,23 +99,19 @@ export function initLookup(study) {
   }
 
   async function run(term, opts) {
-    const t = String(term || '').trim();
-    if (!t) { show(h('div', { class: 'msg' }, h('p', { text: 'Type or paste a token address or a name first.' }))); input.focus(); return; }
-    if (isMint(t)) return resolveMint(t, opts);
-    if (t.length < 2) { show(h('div', { class: 'msg' }, h('p', { text: 'Use at least two letters to search by name.' }))); return; }
-    return byName(t, opts);
+    const c = classifyInput(term);
+    const msg = inputMessage(c);
+    if (msg) { show(h('div', { class: 'msg' }, h('p', { text: msg }))); if (c.kind === 'empty') input.focus(); return; }
+    if (c.kind === 'mint') return resolveMint(c.term, opts);
+    return byName(c.term, opts);
   }
 
   form.addEventListener('submit', (e) => { e.preventDefault(); run(input.value, { push: true }); });
 
-  // examples from the study itself
+  // examples: one well-known listed token, one long-tail token from the study, one token in the waiting room.
+  // All three are answered from the saved files, so they work with no key and no connection.
   const ex = document.getElementById('examples');
-  const picks = [];
-  if (study.cohort && study.cohort.tokens.length) {
-    const t = study.cohort.tokens;
-    picks.push(t[Math.floor(t.length / 2)], t[t.length - 1]);
-  }
-  if (study.waiting && study.waiting.queue.length) picks.push(study.waiting.queue[0]);
+  const picks = exampleChips(study);
   if (picks.length) {
     ex.append(h('span', { class: 'small muted', text: 'Try:' }));
     for (const p of picks) ex.append(h('button', { class: 'chip', type: 'button', onclick: () => run(p.mint, { push: true }) }, p.name));

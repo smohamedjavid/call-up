@@ -35,6 +35,7 @@ test('unknown or malformed parameters are refused, not forwarded', () => {
   assert.equal(resolve(`/onchain/networks/solana/tokens/${MINT}`, { include: 'top_pools' }).status, 400);
   assert.equal(resolve(`/onchain/networks/solana/tokens/${MINT}/pools`, { page: '99' }).status, 400);
   assert.equal(resolve('/onchain/search/pools', { query: '<script>' }).status, 400);
+  assert.ok(resolve('/onchain/search/pools', { query: 'หมูชาซู' }).upstream, 'names with combining marks, such as Thai vowels, are searchable');
   assert.equal(resolve('/onchain/search/pools', {}).status, 400);
   assert.equal(resolve('/onchain/search/pools', { query: 'a', network: 'eth' }).status, 400);
   // inherited object keys are not rules: "constructor" used to pass (Object('x') is truthy) and went upstream

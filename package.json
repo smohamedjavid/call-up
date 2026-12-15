@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "node server.mjs",
     "study": "node study/run.mjs",
+    "score": "node study/score.mjs",
     "test": "node --test",
     "spotcheck": "node study/spotcheck.mjs",
     "compare": "node study/comparisons.mjs",

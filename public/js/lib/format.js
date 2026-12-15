@@ -18,26 +18,38 @@ export function usd(n) {
   return `${sign}$${a.toFixed(2)}`;
 }
 
-/** Whole days and hours: "6 days 4 hours", "9 hours", "under an hour". Negative waits get a plain suffix. */
-export function duration(seconds) {
-  if (!Number.isFinite(seconds)) return 'unknown';
-  const neg = seconds < 0;
+const plural = (n, one, many) => (n === 1 ? one : many);
+
+/**
+ * The one rounding rule for how long something took. Under a day: whole hours, to the nearest hour.
+ * A day or more: days to one decimal under 10 days, whole days from 10. So 3.072 days is "3.1 days",
+ * 0.848 days is "20 hours" and 14.8 hours is "15 hours", on the board, in charts, in sentences and on the share card.
+ * Returns { n, unit } with n as the text to print ("3.1", "20") and unit "hour", "hours", "day" or "days".
+ */
+export function spanParts(seconds) {
   const s = Math.abs(seconds);
-  const days = Math.floor(s / 86400);
-  const hours = Math.floor((s % 86400) / 3600);
-  let t;
-  if (s < 3600) t = 'under an hour';
-  else if (days === 0) t = `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
-  else if (days >= 10 || hours === 0) t = `${days} ${days === 1 ? 'day' : 'days'}`;
-  else t = `${days} ${days === 1 ? 'day' : 'days'} ${hours} ${hours === 1 ? 'hour' : 'hours'}`;
-  return neg && s >= 3600 ? `${t} before the first pool` : t;
+  if (!Number.isFinite(s)) return { n: 'unknown', unit: '' };
+  if (s < 3600) return { n: 'under 1', unit: 'hour' };
+  const hours = Math.round(s / 3600);
+  if (hours < 24) return { n: String(hours), unit: plural(hours, 'hour', 'hours') };
+  const d = s / 86400;
+  const v = d < 10 ? Math.round(d * 10) / 10 : Math.round(d);
+  return { n: nf1.format(v), unit: plural(v, 'day', 'days') };
 }
 
-/** Days as a short number: "6.2 days", "1 day". */
+/** "3.1 days", "20 hours", "under an hour". A negative span gets a plain suffix. */
+export function duration(seconds) {
+  if (!Number.isFinite(seconds)) return 'unknown';
+  const p = spanParts(seconds);
+  const t = Math.abs(seconds) < 3600 ? 'under an hour' : `${p.n} ${p.unit}`;
+  return seconds < 0 && Math.abs(seconds) >= 3600 ? `${t} before the first pool` : t;
+}
+
+/** The same rule for a value given in days. */
 export function days(d) {
   if (!Number.isFinite(d)) return 'unknown';
-  const v = Math.abs(d) < 10 ? Math.round(d * 10) / 10 : Math.round(d);
-  return `${nf1.format(v)} ${Math.abs(v) === 1 ? 'day' : 'days'}`;
+  const t = duration(Math.abs(d) * 86400);
+  return d < 0 ? `-${t}` : t;
 }
 
 export function percent(x, digits = 0) {

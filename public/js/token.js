@@ -21,10 +21,10 @@ export function findInStudy(mint, study) {
     }
     const x = c.excluded.find((e) => e.mint === mint);
     if (x) {
+      const capped = /more than 200 pools/.test(x.reason || '');
       return {
         source: 'study', kind: 'excluded', asOf: c.asOf, mint, name: x.name, coinId: x.id, listed: true, exact: true, listedAt: x.listedAt,
-        excludedReason: x.reason, atLeastDays: x.atLeastWaitDays,
-        waitSeconds: x.atLeastWaitDays != null ? x.atLeastWaitDays * DAY : null, lowerBound: x.atLeastWaitDays != null,
+        excludedReason: x.reason, poolsCapped: capped, atLeastDays: capped ? x.atLeastWaitDays : null,
       };
     }
   }
@@ -43,6 +43,8 @@ export function findInStudy(mint, study) {
       listedAt: r.trackedAt, firstPoolAt: r.firstPoolAt, firstPoolDex: r.dex, waitSeconds: r.waitDays * DAY, negative: r.negative, poolCount: r.poolCount, quarter: r.quarter,
     };
   }
+  const ex = study.examples && study.examples.models && study.examples.models[mint];
+  if (ex) return { ...ex, source: 'saved', savedAt: study.examples.savedAt };
   return null;
 }
 
@@ -137,10 +139,10 @@ export async function liveModel(mint, study, progress = () => {}) {
       if (p0) { model.listedAt = Math.floor(p0[0] / 1000); model.exact = false; model.quarter = quarterOf(model.listedAt); }
     } catch (e) { if (e instanceof LiveError && e.kind === 'rate_limited') throw e; }
   }
-  if (model.listedAt) {
+  // With 200 or more pools the first pool cannot be pinned down, so there is no wait: only the listing time is kept.
+  if (model.listedAt && !capped) {
     model.waitSeconds = model.listedAt - model.firstPoolAt;
     model.negative = model.waitSeconds < 0;
-    model.lowerBound = capped;
   }
   return model;
 }

@@ -6,7 +6,7 @@ import { installFakeDom } from './fakedom.js';
 const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
 const { byId } = installFakeDom(html);
 const read = async (n) => JSON.parse(await readFile(new URL(`../public/data/${n}.json`, import.meta.url), 'utf8'));
-const study = { cohort: await read('cohort'), long: await read('long-view'), comps: await read('comparisons'), effect: await read('effect'), waiting: await read('waiting-room'), score: await read('scorecard'), meta: await read('meta') };
+const study = { cohort: await read('cohort'), long: await read('long-view'), comps: await read('comparisons'), effect: await read('effect'), waiting: await read('waiting-room'), score: await read('scorecard'), meta: await read('meta'), examples: await read('examples'), mints: await read('mints') };
 
 const sections = await import('../public/js/sections.js');
 const { findInStudy, searchStudy, liveModel } = await import('../public/js/token.js');
@@ -16,6 +16,8 @@ const { LiveError } = await import('../public/js/live.js');
 test('the top of the page fills from the study files', () => {
   sections.renderTop(study, {});
   assert.match(byId.get('headline').textContent, /^A Solana token waits a median of 3\.1 days/);
+  assert.match(byId.get('sample').textContent, /about 20 hours or less/);
+  assert.doesNotMatch(byId.get('sample').textContent, /under 0\.8|under 20 hours/);
   assert.match(byId.get('sample').textContent, /63 Solana tokens/);
   assert.match(byId.get('board').textContent, /Now serving/);
   assert.ok(byId.get('dist-chart').children.length > 0, 'chart drawn');
@@ -26,14 +28,19 @@ test('long view, comparisons, listing effect, waiting room, scorecard all render
   sections.renderLong(study, {});
   assert.match(byId.get('long-intro').textContent, /seeded random sample of 1,200/);
   sections.renderWhat(study, {});
-  assert.match(byId.get('what-body').textContent, /No clear difference|A clear difference/);
+  assert.match(byId.get('what-intro').textContent, /first pools on launchpads were tracked sooner/);
+  assert.match(byId.get('what-intro').textContent, /approximate/);
+  assert.match(byId.get('what-body').textContent, /None showed a clear difference/);
+  assert.equal((byId.get('what-body').textContent.match(/Dot: the median wait/g) || []).length, 1, 'one shared caption');
   sections.renderEffect(study, {});
   assert.match(byId.get('effect-intro').textContent, /Median across tokens/);
-  assert.ok(byId.get('effect-body').children.length === 2);
+  assert.ok(byId.get('effect-body').children.length === 3, 'two charts and one shared caption');
   sections.renderWaiting(study, {}, () => {});
   assert.equal(byId.get('queue').children.length, 20);
+  assert.match(byId.get('waiting-intro').textContent, /shows \d+ rows, not 163/);
   sections.renderScore(study, {});
-  assert.match(byId.get('score-body').textContent, /Only one run exists/);
+  assert.match(byId.get('score-body').textContent, /tickets written on 14 Dec 2026/);
+  assert.doesNotMatch(byId.get('score-body').textContent, /nothing to score yet/);
   sections.renderFooter(study);
   assert.match(byId.get('foot-meta').textContent, /CoinGecko API calls/);
 });
@@ -59,7 +66,7 @@ test('look-up models: cohort, waiting room, excluded, unknown', () => {
   assert.match(wout.textContent, /Not listed on CoinGecko/);
   assert.match(wout.textContent, /not a score and not a prediction/);
   const ex = study.cohort.excluded.find((e) => e.atLeastWaitDays != null);
-  assert.match(renderResult(findInStudy(ex.mint, study), study).textContent, /more than 200 pools/);
+  assert.match(renderResult(findInStudy(ex.mint, study), study).textContent, /more pools than can be listed/i);
   assert.equal(findInStudy('nope', study), null);
   assert.ok(searchStudy(t.name.slice(0, 4), study).length >= 1);
 });
@@ -67,9 +74,10 @@ test('look-up models: cohort, waiting room, excluded, unknown', () => {
 test('share spec says what the token did', () => {
   const m = findInStudy(study.cohort.tokens[0].mint, study);
   const { spec, link } = shareSpecFor(m, study);
-  assert.match(spec.title, /waited/);
+  assert.match(spec.title, /waited \d/);
   assert.match(link, /token=/);
   assert.deepEqual(bigNumber(86400 * 6.2), { n: '6.2', unit: 'days' });
+  assert.deepEqual(bigNumber(86400 * 3.072), { n: '3.1', unit: 'days' });
   assert.deepEqual(bigNumber(3600 * 9), { n: '9', unit: 'hours' });
 });
 

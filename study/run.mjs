@@ -12,6 +12,7 @@ import { DAY, HOUR } from '../public/js/lib/wait.js';
 import { indexAround, pathSummary, sumOver } from '../public/js/lib/effect.js';
 import { buildComparisons } from './comparisons.mjs';
 import { runMints, summarizeMints } from './mints.mjs';
+import { scoreRun, buildScorecard } from './score.mjs';
 
 const OUT = new URL('../public/data/', import.meta.url);
 const log = (m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
@@ -179,27 +180,14 @@ for (const f of (await readdir(histDir)).filter((f) => /^\d{4}-\d{2}-\d{2}\.json
   if (f.slice(0, 10) >= runDate) continue;
   prior.push(JSON.parse(await readFile(new URL(f, histDir), 'utf8')));
 }
-const newById = new Map(newList.map((c) => [c.id, c]));
 const scoreRuns = [];
 for (const snap of prior) {
-  const mints = snap.queue.map((q) => q.mint);
   const tokens = [];
-  for (let i = 0; i < mints.length; i += 30) tokens.push(...(await getMulti(mints.slice(i, i + 30))));
-  const listed = tokens.filter((t) => t.coingecko_coin_id).map((t) => {
-    const n = newById.get(t.coingecko_coin_id);
-    return { mint: t.address, name: t.name, coinId: t.coingecko_coin_id, listedAt: n ? n.activated_at : null, daysAfterSnapshot: n ? round((n.activated_at - snap.asOf) / DAY, 2) : null };
-  });
-  scoreRuns.push({ runDate: snap.runDate, asOf: snap.asOf, queued: snap.queue.length, listedSince: listed.length, medianDaysToListing: round(median(listed.map((l) => l.daysAfterSnapshot).filter(Number.isFinite)), 2), listed });
+  const mints = snap.queue.map((q) => q.mint);
+  for (let i = 0; i < mints.length; i += 30) tokens.push(...(await getMulti(mints.slice(i, i + 30), { maxAgeHours: 0 })));
+  scoreRuns.push(scoreRun(snap, tokens, newList, now));
 }
-const scorecard = {
-  asOf: now,
-  runsSaved: prior.length + 1,
-  scoredRuns: scoreRuns.length,
-  message: scoreRuns.length
-    ? `${scoreRuns.length} earlier run${scoreRuns.length === 1 ? '' : 's'} checked against today's coin list.`
-    : `Only one run exists (${runDate}), so there is nothing to score yet. Run the study again on a later day and this table fills in.`,
-  runs: scoreRuns,
-};
+const scorecard = buildScorecard(scoreRuns, { now, saved: prior.length + 1 });
 
 // ---- write
 await write('cohort.json', cohortOut);

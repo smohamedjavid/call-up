@@ -147,6 +147,7 @@ caption { text-align: left; color: var(--grey); padding: .4rem 0; }
 .ticket-main { display: grid; grid-template-columns: minmax(96px, 150px) 1fr; }
 .ticket .stub { border-right: 2px dashed var(--grey); padding: 1rem 1rem 1rem 1.6rem; display: flex; flex-direction: column; justify-content: space-between; gap: .5rem; }
 .ticket .no { font-family: var(--sign); font-weight: 800; font-size: clamp(2.6rem, 8vw, 4rem); line-height: .9; color: var(--red); }
+.ticket .no.wide { font-size: clamp(2.2rem, 6.5vw, 3.2rem); }
 .ticket .body { padding: 1rem 1.6rem 1rem 1.2rem; min-width: 0; }
 .ticket h3 { margin: 0 0 .2rem; font-size: clamp(1.8rem, 5vw, 2.6rem); overflow-wrap: anywhere; }
 .ticket .sym { color: var(--ink); font-weight: 600; }
@@ -181,15 +182,19 @@ caption { text-align: left; color: var(--grey); padding: .4rem 0; }
 .skel-ticket { height: 190px; max-width: 880px; }
 .skel-line { height: 1.1em; margin: .6rem 0; max-width: 40ch; }
 
-/* comparison rows */
-.cmp { margin-top: 1.6rem; max-width: 880px; }
-.cmp h3 { margin-top: 0; font-size: 1.6rem; }
-.cmp .verdict { font-weight: 600; margin: .3rem 0 .5rem; }
-.cmp svg text { font: 13px var(--text); fill: var(--grey); }
-.cmp svg text.l { fill: var(--ink); font-size: 14px; }
-.cmp svg .ci { stroke: var(--ink); stroke-width: 2; }
-.cmp svg .dot { fill: var(--ink); }
-.cmp svg .rule { stroke: var(--rule); }
+/* comparisons: small multiples sharing one caption */
+.minis { display: grid; gap: 1.4rem 2.2rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); margin-top: 1.2rem; }
+.minis.lead { grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); max-width: 980px; }
+.rest-note { margin: 2rem 0 0; }
+.mini h3 { margin: 0; font-size: 1.35rem; }
+.mini p { margin: .1rem 0 0; }
+.mini .chart { margin-top: .3rem; }
+.mini svg text { font: 13px var(--text); fill: var(--grey); }
+.mini svg text.l { fill: var(--ink); font-size: 14px; }
+.mini svg .ci { stroke: var(--ink); stroke-width: 2; }
+.mini svg .dot { fill: var(--ink); }
+.mini svg .rule { stroke: var(--rule); }
+.shared-caption { margin-top: 1.6rem; max-width: 72ch; }
 
 /* queue */
 .sortbar { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; margin: 1rem 0; }
@@ -207,12 +212,14 @@ select { font: 400 1rem var(--text); padding: .5rem .6rem; min-height: 44px; bor
 .queue .facts { display: flex; flex-wrap: wrap; gap: .1rem 1.1rem; font-size: .9375rem; }
 .queue .facts b { font-weight: 600; }
 .queue .flag { font-weight: 600; }
+.queue .flag.alike { color: var(--red); }
 
 .more { margin-top: 1rem; }
 
 /* scorecard and footer */
-.score { max-width: var(--prose); }
 .score .msg { margin-top: .6rem; }
+.score .score-run { margin-top: 1rem; }
+.score .score-lead { font-weight: 600; font-size: 1.125rem; }
 .site-foot { padding-block: 28px 48px; color: var(--grey); font-size: .9375rem; }
 .site-foot a { color: var(--ink); }
 .site-foot .credit { color: var(--ink); font-weight: 600; font-size: 1.0625rem; }
@@ -228,6 +235,7 @@ dialog .tools { margin-top: .8rem; }
 .effect-grid { display: grid; gap: 1.6rem 2rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); margin-top: 1.2rem; }
 .effect-grid h3 { margin: 0 0 .2rem; font-size: 1.5rem; }
 .effect-grid .chart { margin-top: .3rem; }
+.effect-grid .effect-caption { grid-column: 1 / -1; margin: 0; max-width: 72ch; }
 .chart .line { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
 .chart .spread { fill: var(--panel); }
 .chart .listing { stroke: var(--red); stroke-width: 2; }

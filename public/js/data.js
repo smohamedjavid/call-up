@@ -8,6 +8,7 @@ const FILES = {
   score: 'data/scorecard.json',
   meta: 'data/meta.json',
   mints: 'data/mints.json',
+  examples: 'data/examples.json',
 };
 
 export async function loadStudy() {

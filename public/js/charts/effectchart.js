@@ -45,7 +45,7 @@ export function drawEffect(host, rows, { unit, label }) {
     const word = unit === 'hour' ? `${k > 0 ? '+' : ''}${k} h` : (k === 0 ? 'Listing day' : `${k > 0 ? '+' : ''}${k} d`);
     svg.append(s('text', { x: x(k), y: base + 18, 'text-anchor': 'middle' }, word));
   }
-  svg.append(s('text', { x: padL - 6, y: base + 42, 'text-anchor': 'end', class: 'ncount' }, 'Tokens'));
+  svg.append(s('text', { x: 0, y: base + 42, 'text-anchor': 'start', class: 'ncount' }, 'Tokens'));
   const every = unit === 'hour' ? 12 : 1;
   for (const r of rows) if ((r.k % every === 0) || r.k === 0) svg.append(s('text', { x: x(r.k), y: base + 42, 'text-anchor': 'middle', class: 'ncount' }, String(r.n)));
   clear(host).append(svg);

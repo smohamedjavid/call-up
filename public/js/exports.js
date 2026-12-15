@@ -38,10 +38,10 @@ export const COLUMNS = {
     { key: 'ticket', label: 'Ticket' }, { key: 'name', label: 'Name' }, { key: 'symbol', label: 'Symbol' }, { key: 'mint', label: 'Solana address' },
     { label: 'First pool (UTC)', get: (r) => iso(r.firstPoolAt) }, { key: 'ageDays', label: 'Days since first pool' }, { key: 'firstPoolDex', label: 'Exchange of first pool' },
     { key: 'volume7d', label: 'Volume, last 168 hours (USD)' }, { key: 'volumeH24', label: 'Volume, last 24 hours (USD)' }, { key: 'liquidityUsd', label: 'Liquidity (USD)' }, { key: 'poolCount', label: 'Pools' },
-    { label: 'Past the cohort median wait', get: (r) => r.versus.pastMedianWait }, { label: 'Above cohort median volume', get: (r) => r.versus.aboveMedianVolume }, { label: 'Above cohort median liquidity', get: (r) => r.versus.aboveMedianLiquidity },
+    { label: 'Tokens sharing this name and symbol', get: (r) => r.lookalikes || 1 }, { label: 'Past the cohort median wait', get: (r) => r.versus.pastMedianWait }, { label: 'Above cohort median volume', get: (r) => r.versus.aboveMedianVolume }, { label: 'Above cohort median liquidity', get: (r) => r.versus.aboveMedianLiquidity },
   ],
   scorecard: [
-    { key: 'runDate', label: 'Run date' }, { key: 'queued', label: 'Tokens in the queue' }, { key: 'listedSince', label: 'Listed since' }, { key: 'medianDaysToListing', label: 'Median days to listing' },
+    { key: 'runDate', label: 'Run date' }, { key: 'queued', label: 'Tickets written' }, { label: 'Checked at (UTC)', get: (r) => iso(r.checkedAt) }, { key: 'listedWithinDay', label: 'Listed within 24 hours' }, { key: 'listedSince', label: 'Listed so far' }, { key: 'passRules', label: 'Tickets passing the waiting room rules' }, { key: 'listedSincePassingRules', label: 'Of those, listed so far' }, { key: 'windowClosed', label: '24 hours over at check time' },
   ],
 };
 

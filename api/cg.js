@@ -7,7 +7,7 @@ const MINT = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const COIN_ID = /^[a-z0-9][a-z0-9._-]{0,99}$/;
 const INT = (max) => (v) => /^\d{1,10}$/.test(v) && Number(v) <= max;
 const PAGE = (max) => (v) => /^\d{1,2}$/.test(v) && Number(v) >= 1 && Number(v) <= max;
-const TERM = (v) => v.length >= 1 && v.length <= 64 && /^[\p{L}\p{N} ._$-]+$/u.test(v);
+const TERM = (v) => v.length >= 1 && v.length <= 64 && /^[\p{L}\p{M}\p{N} ._$-]+$/u.test(v);
 
 // Each entry: the exact path pattern, the query parameters it accepts (with a check for each),
 // parameters forced to a fixed value, and how long the answer may be reused (seconds).

@@ -32,7 +32,7 @@ export function stackRows(xs, w, gap = 2) {
 }
 
 /** Axis ticks for a time axis in days: [{value, label}] kept at least minGap pixels apart. */
-export function timeTicks(scale, minGap = 60) {
+export function timeTicks(scale, minGap = 60, domain = null) {
   const all = [
     [0.25, '6 hours'], [0.5, '12 hours'], [1, '1 day'], [3, '3 days'], [7, '1 week'], [14, '2 weeks'],
     [30, '1 month'], [91, '3 months'], [182, '6 months'], [365, '1 year'],
@@ -40,6 +40,7 @@ export function timeTicks(scale, minGap = 60) {
   const out = [];
   let last = -Infinity;
   for (const [value, label] of all) {
+    if (domain && (value < domain[0] || value > domain[1])) continue;
     const x = scale(value);
     if (x - last >= minGap) { out.push({ value, label, x }); last = x; }
   }
