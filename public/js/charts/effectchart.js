@@ -34,7 +34,7 @@ export function drawEffect(host, rows, { unit, label }) {
   svg.append(s('text', { class: 'listing-label', x: x(0) + 5, y: top + 10 }, 'Listing'));
   // line in runs of consecutive points with enough tokens
   let run = [];
-  const flush = () => { if (run.length > 1) svg.append(s('polyline', { class: 'line', points: run.join(' ') })); else if (run.length === 1) { const [px, py] = run[0].split(',').map(Number); svg.append(s('circle', { cx: px, cy: py, r: 3, fill: '#1C1B1A' })); } run = []; };
+  const flush = () => { if (run.length > 1) svg.append(s('polyline', { class: 'line', points: run.join(' ') })); else if (run.length === 1) { const [px, py] = run[0].split(',').map(Number); svg.append(s('circle', { cx: px, cy: py, r: 3, fill: '#17332B' })); } run = []; };
   for (const r of rows) { if (r.n >= MIN_N && r.median != null && r.median > 0) run.push(`${x(r.k)},${y(r.median)}`); else flush(); }
   flush();
   // x labels and counts

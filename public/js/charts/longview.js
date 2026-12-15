@@ -26,9 +26,9 @@ export function drawLongView(host, quarters) {
     svg.append(s('text', { x: cx, y: base + 54, 'text-anchor': 'middle', class: 'ncount' }, `n=${q.waitKnown}`));
     if (q.medianDays == null) return;
     const grp = s('g', { opacity: thin ? 0.55 : 1 });
-    if (q.p10 != null && q.p90 != null) grp.append(s('line', { x1: cx, x2: cx, y1: y(q.p90), y2: y(q.p10), stroke: '#6B7078', 'stroke-width': 1.5 }));
-    if (q.q1 != null && q.q3 != null) grp.append(s('rect', { x: cx - col * 0.28, width: col * 0.56, y: y(q.q3), height: Math.max(2, y(q.q1) - y(q.q3)), fill: '#E9E7E2', stroke: thin ? '#6B7078' : 'none', 'stroke-dasharray': thin ? '3 2' : null }));
-    grp.append(s('line', { x1: cx - col * 0.3, x2: cx + col * 0.3, y1: y(q.medianDays), y2: y(q.medianDays), stroke: '#1C1B1A', 'stroke-width': 3 }));
+    if (q.p10 != null && q.p90 != null) grp.append(s('line', { x1: cx, x2: cx, y1: y(q.p90), y2: y(q.p10), stroke: '#43584F', 'stroke-width': 1.5 }));
+    if (q.q1 != null && q.q3 != null) grp.append(s('rect', { x: cx - col * 0.28, width: col * 0.56, y: y(q.q3), height: Math.max(2, y(q.q1) - y(q.q3)), fill: '#C6D6CA', stroke: thin ? '#43584F' : 'none', 'stroke-dasharray': thin ? '3 2' : null }));
+    grp.append(s('line', { x1: cx - col * 0.3, x2: cx + col * 0.3, y1: y(q.medianDays), y2: y(q.medianDays), stroke: '#17332B', 'stroke-width': 3 }));
     grp.append(s('title', null, `${q.quarter}: median ${duration(q.medianDays * DAY)}, middle half ${duration(q.q1 * DAY)} to ${duration(q.q3 * DAY)}, ${q.waitKnown} tokens`));
     svg.append(grp);
   });

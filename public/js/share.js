@@ -1,14 +1,14 @@
 // Share cards drawn on a canvas (1200 x 630), saved as PNG. No data leaves the browser.
 import { downloadBlob, copyText, toast } from './dom.js';
 
-const INK = '#1C1B1A', PAPER = '#FBFAF7', RED = '#D2342A', GREY = '#6B7078', PANEL = '#E9E7E2';
+const INK = '#17332B', PAPER = '#DCE6DD', RED = '#BE2219', GREY = '#43584F', PANEL = '#F6F7F2';
 
 async function fontsReady() {
   try {
     await Promise.all([
-      document.fonts.load('800 100px "Barlow Condensed"'),
-      document.fonts.load('600 30px "Barlow"'),
-      document.fonts.load('400 30px "Barlow"'),
+      document.fonts.load('900 100px "Big Shoulders Display"'),
+      document.fonts.load('600 30px "Overpass"'),
+      document.fonts.load('400 30px "Overpass"'),
     ]);
   } catch { /* system fonts will do */ }
 }
@@ -61,28 +61,28 @@ export async function drawCard(canvas, spec) {
   ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center';
   ctx.fillStyle = RED;
   let size = 230;
-  ctx.font = `800 ${size}px "Barlow Condensed", "Arial Narrow", sans-serif`;
-  while (ctx.measureText(spec.big).width > stubW - 70 && size > 80) { size -= 8; ctx.font = `800 ${size}px "Barlow Condensed", "Arial Narrow", sans-serif`; }
+  ctx.font = `900 ${size}px "Big Shoulders Display", "Arial Narrow", sans-serif`;
+  while (ctx.measureText(spec.big).width > stubW - 70 && size > 80) { size -= 8; ctx.font = `900 ${size}px "Big Shoulders Display", "Arial Narrow", sans-serif`; }
   ctx.fillText(spec.big, m + stubW / 2, m + 70 + 230 * 0.72);
-  ctx.fillStyle = INK; ctx.font = '600 38px "Barlow", sans-serif';
+  ctx.fillStyle = INK; ctx.font = '600 38px "Overpass", sans-serif';
   ctx.fillText(spec.unit, m + stubW / 2, m + 70 + 230 * 0.72 + 58);
   // body
   ctx.textAlign = 'left';
   const bx = m + stubW + 56, bw = W - m - bx - 56;
   ctx.fillStyle = INK;
   let ts = 96;
-  ctx.font = `800 ${ts}px "Barlow Condensed", "Arial Narrow", sans-serif`;
+  ctx.font = `900 ${ts}px "Big Shoulders Display", "Arial Narrow", sans-serif`;
   let tl = wrap(ctx, spec.title, bw, 2);
-  while ((tl.length > 1 || ctx.measureText(tl[0]).width > bw) && ts > 56) { ts -= 6; ctx.font = `800 ${ts}px "Barlow Condensed", "Arial Narrow", sans-serif`; tl = wrap(ctx, spec.title, bw, 2); }
+  while ((tl.length > 1 || ctx.measureText(tl[0]).width > bw) && ts > 56) { ts -= 6; ctx.font = `900 ${ts}px "Big Shoulders Display", "Arial Narrow", sans-serif`; tl = wrap(ctx, spec.title, bw, 2); }
   let y = m + 40 + ts * 0.9;
   for (const l of tl) { ctx.fillText(l, bx, y); y += ts * 0.95; }
   y += 14;
-  ctx.font = '400 34px "Barlow", sans-serif';
+  ctx.font = '400 34px "Overpass", sans-serif';
   for (const line of spec.lines) for (const l of wrap(ctx, line, bw, 3)) { ctx.fillText(l, bx, y); y += 46; }
   // footer
-  ctx.fillStyle = INK; ctx.font = '600 28px "Barlow", sans-serif';
+  ctx.fillStyle = INK; ctx.font = '600 28px "Overpass", sans-serif';
   ctx.fillText('Call-Up. Data by CoinGecko API', m, H - 30);
-  ctx.textAlign = 'right'; ctx.fillStyle = GREY; ctx.font = '400 26px "Barlow", sans-serif';
+  ctx.textAlign = 'right'; ctx.fillStyle = GREY; ctx.font = '400 26px "Overpass", sans-serif';
   ctx.fillText(spec.url || '', W - m, H - 30);
 }
 

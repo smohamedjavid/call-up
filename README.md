@@ -86,7 +86,7 @@ npm run mints                       # re-reads mint and freeze authorities from 
 npm run spotcheck                   # re-derives ten tokens from the raw responses and compares
 ```
 
-The page, the proxy, the study and the tests use Node built-ins only. `@fontsource` packages are dev dependencies used once to copy the four woff2 files in `public/fonts/` (Barlow 400 and 600, Barlow Condensed 600 and 800). `npm install` is only needed to refresh them.
+The page, the proxy, the study and the tests use Node built-ins only. `@fontsource` packages are dev dependencies used once to copy the five woff2 files in `public/fonts/` (Overpass 400, 600 and 800, Big Shoulders Display 800 and 900; both SIL OFL). `npm install` is only needed to refresh them.
 
 Study options: `--refresh` ignores the cache, `--skip-long` keeps the saved long view. A cold run is about 4,000 calls and takes around 15 minutes; a cached rerun is a few hundred. Run it again on another day and the scorecard scores the earlier waiting room. A saved list in `public/data/waiting-room/` is never rewritten.
 

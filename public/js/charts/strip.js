@@ -41,7 +41,7 @@ export function drawStrip(host, opts) {
     // middle half band
     if (Number.isFinite(opts.q1) && Number.isFinite(opts.q3)) {
       svg.append(s('rect', { class: 'band', x: x(opts.q1), y: top - 4, width: Math.max(2, x(opts.q3) - x(opts.q1)), height: plotH + 4 }));
-      if (!compact) svg.append(s('path', { d: `M${x(opts.q1)} 30V24H${x(opts.q3)}V30`, fill: 'none', stroke: '#6B7078', 'stroke-width': 1.5 }));
+      if (!compact) svg.append(s('path', { d: `M${x(opts.q1)} 30V24H${x(opts.q3)}V30`, fill: 'none', stroke: '#43584F', 'stroke-width': 1.5 }));
       if (!compact) svg.append(s('text', { x: Math.min(x(opts.q1) + 4, W - 80), y: 15, class: 'label-ink' }, 'Middle half'));
     }
     // axis
@@ -66,7 +66,7 @@ export function drawStrip(host, opts) {
       const body = s('g', { transform: `translate(${cx - markW / 2},${y})` });
       body.append(s('rect', { class: 'focus-ring', x: -3, y: -3, width: markW + 6, height: markH + 6 }));
       body.append(s('path', { class: `tickmark${it.open ? ' is-open' : ''}`, d: ticketPath(markW, markH) }));
-      if (it.open) body.append(s('path', { d: `M${markW + 1} ${markH / 2}h6`, stroke: '#1C1B1A', 'stroke-width': 1.5, 'stroke-dasharray': '2 2' }));
+      if (it.open) body.append(s('path', { d: `M${markW + 1} ${markH / 2}h6`, stroke: '#17332B', 'stroke-width': 1.5, 'stroke-dasharray': '2 2' }));
       g.append(body);
       const show = () => {
         tip.hidden = false;

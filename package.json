@@ -13,9 +13,11 @@
     "compare": "node study/comparisons.mjs",
     "mints": "node study/mints.mjs"
   },
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "devDependencies": {
-    "@fontsource/barlow": "5.2.5",
-    "@fontsource/barlow-condensed": "5.2.5"
+    "@fontsource/big-shoulders-display": "5.3.1",
+    "@fontsource/overpass": "5.3.1"
   }
 }
