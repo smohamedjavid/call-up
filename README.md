@@ -1,9 +1,7 @@
 # Call-Up
 
-<!-- LEAD: fill these two lines before submitting
-Live site: (link)
-Video, 3 minutes: (link)
--->
+**Live:** https://call-up-sol.vercel.app
+<!-- VIDEO: (link) -->
 
 ![Now serving: the median Solana token waited 3.1 days between its first pool and its CoinGecko listing](docs/home.png)
 
