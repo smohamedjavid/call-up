@@ -38,6 +38,7 @@
   </div>
   <div class="wrap finding">
     <h1 id="headline"><span class="skel skel-headline"></span></h1>
+    <p class="proof" id="proof"></p>
     <p class="sample" id="sample"></p>
     <div class="chart" id="dist-chart" aria-live="polite"></div>
     <div id="dist-legend" class="legend"></div>
@@ -57,7 +58,7 @@
       <label for="lookup-input">Token address or name</label>
       <div class="field">
         <input id="lookup-input" name="token" type="text" inputmode="text" spellcheck="false" autocapitalize="off" placeholder="For example 7hmV...pump or Bitcoin Cat" aria-describedby="lookup-help">
-        <button class="btn" type="submit" id="lookup-go">Look up token</button>
+        <button class="btn" type="submit" id="lookup-go"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13z"/><path d="M15.4 15.4 20 20"/></svg>Look up token</button>
       </div>
       <p class="small muted" id="lookup-help">Addresses work for any Solana token. Names search the study first, then GeckoTerminal.</p>
       <div class="examples" id="examples" aria-label="Examples"></div>
@@ -148,7 +149,8 @@
   <h2 id="share-title">Share card</h2>
   <canvas id="share-canvas" width="1200" height="630" role="img" aria-label="Preview of the share card"></canvas>
   <div class="tools">
-    <button class="btn" type="button" id="share-save">Save as PNG</button>
+    <button class="btn" type="button" id="share-save">Download PNG</button>
+    <button class="btn" type="button" id="share-send" hidden>Share picture</button>
     <button class="btn quiet" type="button" id="share-copy">Copy link</button>
     <button class="btn quiet" type="button" id="share-close">Close</button>
   </div>

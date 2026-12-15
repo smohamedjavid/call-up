@@ -49,7 +49,10 @@ export function drawStrip(host, opts) {
     axis.append(s('line', { x1: padL, x2: W - padR, y1: base, y2: base }));
     for (const t of timeTicks(x, compact ? 70 : 64)) {
       axis.append(s('line', { x1: t.x, x2: t.x, y1: base, y2: base + 5 }));
-      axis.append(s('text', { x: t.x, y: base + 20, 'text-anchor': 'middle' }, t.label));
+      // keep the first and last labels inside the chart: a label that would run past an edge is anchored to it instead
+      const half = t.label.length * 3.6;
+      const anchor = t.x - half < 0 ? 'start' : t.x + half > W ? 'end' : 'middle';
+      axis.append(s('text', { x: anchor === 'start' ? Math.max(0, t.x - half) : anchor === 'end' ? Math.min(W, t.x + half) : t.x, y: base + 20, 'text-anchor': anchor }, t.label));
     }
     svg.append(axis);
 

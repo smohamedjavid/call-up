@@ -6,7 +6,8 @@ import { drawGroups } from './charts/groups.js';
 import { drawEffect, MIN_N } from './charts/effectchart.js';
 import { duration, days as fmtDays, usd, count, percent, date, dateTime, dexName } from './lib/format.js';
 import { csvButton, COLUMNS } from './exports.js';
-import { openShare } from './share.js';
+import { shareButton } from './share.js';
+import { flapTo, feedIn } from './motion.js';
 import { bigNumber } from './result.js';
 import { buildState } from './lib/urlstate.js';
 import { buildWaitingRows, MIN_LIQUIDITY_USD, MAX_TURNOVER } from './lib/lookalike.js';
@@ -24,21 +25,53 @@ function problem(host, what, err) {
 export const sectionProblem = problem;
 
 // ---------------------------------------------------------------- headline, board, distribution
+/** The board carries the wait. The headline carries what the listing effect study found around it: where volume peaks. */
+function volumePath(study) {
+  const E = study.effect;
+  if (!E || !E.daily) return null;
+  const at = (k) => E.daily.volume.find((r) => r.k === k);
+  const before = at(-1), day = at(1);
+  if (!before || !day || before.n < MIN_N || day.n < MIN_N) return null;
+  const peak = E.daily.volume.filter((r) => r.n >= MIN_N).reduce((a, r) => (r.median > a.median ? r : a));
+  return { before, day, peak };
+}
+function headlineFor(study) {
+  const v = volumePath(study);
+  return v && v.peak.k === -1 && v.before.median > 1 && v.day.median < 1 ? 'Trading peaks the day before CoinGecko lists a Solana token.' : null;
+}
+function renderProof(study) {
+  const el = document.getElementById('proof');
+  const v = volumePath(study);
+  if (!el || !v || !headlineFor(study)) { el?.remove(); return; }
+  const x = (r) => r.median.toFixed(2).replace(/0$/, '');
+  mount(el,
+    `The median token traded ${x(v.before)} times its listing-day volume the day before it was listed, and ${x(v.day)} times the day after (${v.day.n} tokens). `,
+    'This shows what happened around listings, not what listing did. ',
+    h('a', { href: '#listing-effect', text: 'See the day-by-day curves' }), '.');
+}
+
+
 export function renderTop(study, errors) {
   const c = study.cohort;
   const board = document.getElementById('board');
   if (!c) { problem(document.getElementById('dist-chart'), 'The study', errors.cohort); mount(board, h('div', { class: 'serving' }, 'Now serving'), h('div', { class: 'cap' }, 'No data loaded.')); return; }
   const s = c.summary;
   const b = bigNumber(D(s.median));
+  const spoken = `${b.n} ${b.unit}`;
+  const big = h('div', { class: 'big', 'aria-hidden': 'true' });
   mount(board,
     h('div', { class: 'serving' }, 'Now serving'),
-    h('div', { class: 'big', 'aria-hidden': 'true' }, b.n, h('span', { class: 'unit', text: b.unit })),
+    h('span', { class: 'visually-hidden', text: spoken }),
+    big,
     h('div', { class: 'cap' },
       h('strong', { text: 'Median wait from a Solana token\'s first pool to its CoinGecko listing.' }),
       h('span', { class: 'small', text: `${s.n} tokens, listed ${date(c.period.from)} to ${date(c.period.to)}` })));
+  // the board turns over once on load, then stays still
+  flapTo(big, b.n, { unitEl: h('span', { class: 'unit', text: b.unit }) });
 
   const med = fmtDays(s.median);
-  document.getElementById('headline').textContent = `A Solana token waits a median of ${med} between its first pool and its CoinGecko listing.`;
+  document.getElementById('headline').textContent = headlineFor(study) || `A Solana token waits a median of ${med} between its first pool and its CoinGecko listing.`;
+  renderProof(study);
   const lower = c.lowerBoundMedianWithCapped;
   document.getElementById('sample').textContent =
     `Sample: the ${s.n} Solana tokens among CoinGecko's 200 newest listings (${c.counts.solana} of the 200 are on Solana). The middle half waited ${fmtDays(s.q1)} to ${fmtDays(s.q3)}; one in ten waited about ${fmtDays(s.p10)} or less and one in ten about ${fmtDays(s.p90)} or more; the longest waited ${fmtDays(s.max)}. `
@@ -65,7 +98,7 @@ export function renderTop(study, errors) {
   const bn = bigNumber(D(s.median));
   const spec = { big: bn.n, unit: `${bn.unit} median wait`, title: 'Solana tokens wait for a CoinGecko listing', lines: [`Median of ${s.n} tokens listed ${date(c.period.from)} to ${date(c.period.to)}.`, `Middle half: ${fmtDays(s.q1)} to ${fmtDays(s.q3)}.`], file: 'headline' };
   mount(document.getElementById('dist-tools'),
-    h('button', { class: 'btn', type: 'button', onclick: () => openShare(spec, linkTo('top')) }, 'Make share card for the finding'),
+    shareButton(spec, linkTo('top'), { label: 'the median wait' }),
     csvButton('Download CSV', 'call-up-cohort.csv', COLUMNS.cohort, c.tokens),
     h('button', { class: 'btn quiet small', type: 'button', onclick: async () => toast((await copyText(linkTo('top'))) ? 'Link copied.' : 'Could not copy the link.') }, 'Copy link'));
 }
@@ -216,7 +249,7 @@ export function renderWaiting(study, errors, onPick) {
     h('p', { text: `For comparison, the ${ref.n} listed tokens in the exact cohort waited a median of ${fmtDays(ref.medianWaitDays)}, traded a median of ${usd(ref.medianVolume7d)} in the 168 hours before listing, and held a median of ${usd(ref.medianLiquidity)} of liquidity.` }),
     h('p', { class: 'small muted', text: 'A row is a token that trades and has no coin id. It is not a prediction or a recommendation. A token may be missing a coin id because it is in review, because it does not meet CoinGecko\'s rules, or because nobody has applied. A look-alike row only says that the name is in use, not that CoinGecko is expected to list any of them. Ticket numbers follow arrival: number 1 has traded longest.' }));
   document.getElementById('waiting-sort').hidden = false;
-  let showAll = false;
+  let showAll = false, fed = false;
   const sel = document.getElementById('queue-sort');
   const draw = () => {
     const sorted = rows.slice().sort(SORTS[sel.value]);
@@ -236,6 +269,7 @@ export function renderWaiting(study, errors, onPick) {
             ? h('span', { class: 'small muted', text: 'Numbers are for the one with most liquidity. Not counted as waiting for a listing.' })
             : h('span', { class: `flag${q.versus.pastMedianWait ? ' past' : ''}`, text: q.versus.pastMedianWait ? `Past the median wait of ${fmtDays(ref.medianWaitDays)}` : `Under the median wait of ${fmtDays(ref.medianWaitDays)}` }))));
     }));
+    if (!fed) { fed = true; feedIn([...list.children]); }
     const more = document.getElementById('waiting-tools');
     mount(more,
       sorted.length > 20 ? h('button', { class: 'btn quiet', type: 'button', onclick: () => { showAll = !showAll; draw(); } }, showAll ? 'Show the first 20' : `Show all ${sorted.length} rows`) : null,

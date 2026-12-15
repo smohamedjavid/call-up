@@ -15,7 +15,7 @@ const { LiveError } = await import('../public/js/live.js');
 
 test('the top of the page fills from the study files', () => {
   sections.renderTop(study, {});
-  assert.match(byId.get('headline').textContent, /^A Solana token waits a median of 3\.1 days/);
+  assert.match(byId.get('headline').textContent, /^Trading peaks the day before CoinGecko lists a Solana token\.$/);
   assert.match(byId.get('sample').textContent, /about 20 hours or less/);
   assert.doesNotMatch(byId.get('sample').textContent, /under 0\.8|under 20 hours/);
   assert.match(byId.get('sample').textContent, /63 Solana tokens/);

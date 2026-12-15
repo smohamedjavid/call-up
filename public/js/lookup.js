@@ -7,6 +7,7 @@ import { findInStudy, searchStudy, searchLive, liveModel } from './token.js';
 import { renderResult } from './result.js';
 import { LiveError } from './live.js';
 import { shortAddress } from './lib/format.js';
+import { icon } from './icons.js';
 
 /** The example chips, in order. Pure, so a test can check that every chip has a saved answer. */
 export function exampleChips(study) {
@@ -114,7 +115,7 @@ export function initLookup(study) {
   const picks = exampleChips(study);
   if (picks.length) {
     ex.append(h('span', { class: 'small muted', text: 'Try:' }));
-    for (const p of picks) ex.append(h('button', { class: 'chip', type: 'button', onclick: () => run(p.mint, { push: true }) }, p.name));
+    for (const p of picks) ex.append(h('button', { class: 'chip', type: 'button', onclick: () => run(p.mint, { push: true }) }, icon('ticket'), p.name));
   }
 
   return {

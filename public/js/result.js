@@ -8,7 +8,7 @@ import { readMint } from './live.js';
 import { rankAmong, quantile } from './lib/stats.js';
 import { readinessRows, infoCount } from './lib/readiness.js';
 import { buildState } from './lib/urlstate.js';
-import { openShare } from './share.js';
+import { shareButton } from './share.js';
 import { copyText, toast } from './dom.js';
 import { DAY } from './lib/wait.js';
 
@@ -225,7 +225,7 @@ export function renderResult(model, study, { onRefresh } = {}) {
 
   const { spec, link } = shareSpecFor(model, study);
   frag.append(h('div', { class: 'tools' },
-    h('button', { class: 'btn', type: 'button', onclick: () => openShare(spec, link) }, 'Make share card'),
+    shareButton(spec, link, { label: model.name }),
     h('button', { class: 'btn quiet', type: 'button', onclick: async () => toast((await copyText(link)) ? 'Link copied.' : 'Could not copy. Copy the address bar instead.') }, 'Copy link'),
     (model.source === 'study' || model.source === 'saved') && onRefresh ? h('button', { class: 'btn quiet', type: 'button', onclick: onRefresh }, 'Refresh from CoinGecko now') : null));
   if (model.source === 'study') frag.append(h('p', { class: 'small muted', text: `From the study run on ${date(model.asOf)}.` }));

@@ -19,6 +19,9 @@
   --gutter: clamp(16px, 4vw, 40px);
   --col: 1020px;
   --prose: 62ch;
+  /* spacing scale: every gap on the page is one of these */
+  --s4: 4px; --s8: 8px; --s12: 12px; --s16: 16px; --s24: 24px; --s32: 32px; --s48: 48px; --s64: 64px;
+  --rhythm: clamp(var(--s32), 6vw, var(--s64)); /* the room above and below every section and every tear line */
 }
 
 * { box-sizing: border-box; }
@@ -279,3 +282,104 @@ pre.cmd { background: var(--plate); padding: .8rem 1rem; overflow-x: auto; font:
 #share-title { font-size: 1.6rem; }
 main.methods-main { padding-block: 28px 20px; }
 h1.methods-title { max-width: none; margin-bottom: .8rem; }
+
+/* icons: one stroke for the whole set */
+.icon { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.btn, .chip { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; }
+.chip .icon { width: 1.1em; height: 1.1em; color: var(--red); }
+
+/* the headline says what was found; the proof line under it says how big the move is */
+.finding .proof { margin-top: .8rem; font-size: 1.1875rem; }
+.finding .proof:empty { display: none; }
+h1 { max-width: 28ch; }
+
+/* the board: split-flap digits. Each cell is sized by its final character, so nothing moves when it lands. */
+.board .big { align-items: flex-end; }
+.board .big .digits { display: inline-flex; }
+.flap { position: relative; display: inline-block; perspective: 900px; }
+.flap .f-size { visibility: hidden; }
+.flap .f { position: absolute; inset: 0; display: block; backface-visibility: hidden; }
+.flap .f-up, .flap .f-leaf-up { clip-path: inset(-40% -10% 50% -10%); }
+.flap .f-low, .flap .f-leaf-low { clip-path: inset(50% -10% -40% -10%); }
+.flap::after { content: ""; position: absolute; left: -2%; right: -2%; top: 50%; height: max(2px, .012em); background: var(--plate); opacity: .9; transform: translateY(-50%); pointer-events: none; }
+
+/* tickets feed in one by one the first time they are seen: they print down from the top edge */
+@media (prefers-reduced-motion: no-preference) {
+  /* the row inside the ticket prints; the ticket itself stays in place, so its perforated edges never move and the observer can still see it */
+  .queue .ticket.feed { opacity: 0; }
+  .queue .ticket.feed > .row { clip-path: inset(0 0 100% 0); }
+  .queue .ticket.feed-go { animation: plate .01s linear var(--feed-delay, 0ms) both; }
+  @keyframes plate { to { opacity: 1; } }
+  .queue .ticket.feed-go > .row { animation: feed .5s steps(9, end) var(--feed-delay, 0ms) both; }
+  @keyframes feed { from { clip-path: inset(0 0 100% 0); transform: translateY(-10px); } to { clip-path: inset(0 0 0 0); transform: none; } }
+
+  /* a look-up prints from the dispenser slot, then is torn off with a small tilt */
+  .result > .ticket { transform-origin: 8% 0; animation: print .85s steps(16, end) both, tear .32s ease-out .85s both; }
+  @keyframes print { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+  @keyframes tear { 0% { transform: rotate(0); } 35% { transform: rotate(-.7deg) translateY(2px); } 100% { transform: none; } }
+}
+.result:has(> .ticket)::before {
+  content: ""; display: block; height: 14px; border-radius: 7px; background: var(--ink); margin-bottom: -2px;
+  box-shadow: inset 0 -5px 0 rgba(0, 0, 0, .35); position: relative; z-index: 2;
+}
+
+/* spacing layer: one scale, one rhythm.
+   A block is 24 from its buttons, 16 from its caption, 12 between buttons, and a section is the same room above and below its tear line. */
+section.part { padding-block: var(--rhythm); }
+#top { padding-bottom: var(--rhythm); }
+.finding { padding-top: var(--s32); }
+.finding .sample, .finding .proof { margin-top: var(--s16); margin-bottom: 0; }
+.finding .credit { margin-top: var(--s16); }
+.tools { margin: var(--s24) 0 0; gap: var(--s12); }
+.msg .tools, .result .tools { margin-top: var(--s24); }
+.chart { margin-top: var(--s24); }
+.chart + .tools, .legend + .tools { margin-top: var(--s24); }
+.legend { margin-top: var(--s12); gap: var(--s4) var(--s24); }
+details.table-eq { margin-top: var(--s24); }
+details.table-eq > summary { padding: var(--s8) 0; }
+.table-scroll { margin-top: var(--s8); }
+th, td { padding: var(--s12) var(--s16) var(--s12) 0; }
+td.n, th.n { padding-right: var(--s16); }
+caption { padding: var(--s8) 0 var(--s12); }
+.status-line { margin-top: var(--s24); margin-bottom: 0; }
+.part h2 { margin-bottom: var(--s16); }
+.part .lede + p, .part .lede + .lookup-form { margin-top: var(--s16); }
+.lookup-form { margin-top: var(--s24); }
+.field { gap: var(--s12); }
+.examples { margin-top: var(--s16); gap: var(--s8) var(--s12); }
+#lookup-help { margin: var(--s12) 0 0; }
+.result { margin-top: var(--s32); }
+.where { margin-top: var(--s24); }
+.where .chart { margin-top: var(--s12); }
+.msg { padding: var(--s12) 0 var(--s12) var(--s16); }
+.msg p:last-child { margin-bottom: 0; }
+.sortbar { margin: var(--s24) 0 var(--s16); gap: var(--s8) var(--s16); }
+.sheet { margin-top: var(--s48); }
+.sheet-row { padding: var(--s16) 0; gap: var(--s4) var(--s24); }
+.sheet-note { margin-top: var(--s16); }
+.minis, .effect-grid { margin-top: var(--s24); gap: var(--s32); }
+.rest-note { margin: var(--s48) 0 0; }
+.shared-caption { margin-top: var(--s32); }
+.more { margin-top: var(--s24); }
+.score .score-run, .score .msg { margin-top: var(--s16); }
+.site-foot { padding-block: var(--s48) var(--s64); }
+.site-foot p { margin-bottom: var(--s12); }
+.site-head { padding-block: var(--s24) var(--s8); }
+/* tickets and the board: room inside the paper, equal either side of every tear line */
+.board { margin-top: var(--s16); }
+.board-inner { padding: var(--s24) var(--s24) var(--s24); }
+.board .serving { margin-bottom: var(--s8); padding-bottom: var(--s12); }
+.board .cap { padding: var(--s8) 0 var(--s8) var(--s32); }
+@media (max-width: 640px) { .board .cap { padding: var(--s16) 0 0; margin-top: var(--s16); } }
+.ticket .stub { padding: var(--s24) var(--s16) var(--s24) var(--s32); gap: var(--s8); }
+.ticket .body { padding: var(--s24) var(--s32) var(--s24) var(--s24); }
+.ticket dl { margin-top: var(--s16); gap: var(--s4) var(--s16); }
+.ticket .waited { margin: var(--s8) 0 var(--s12); }
+@media (max-width: 520px) { .ticket .stub { padding: var(--s16) var(--s32); } .ticket .body { padding: var(--s16) var(--s24) var(--s24); } }
+.queue { gap: var(--s12); }
+.queue .stub { padding: var(--s16) var(--s8) var(--s16) var(--s24); }
+.queue .body { padding: var(--s16) var(--s24) var(--s16) var(--s16); gap: var(--s4) var(--s8); }
+.queue .facts { gap: var(--s4) var(--s16); }
+dialog { padding: var(--s24); }
+dialog .tools { margin-top: var(--s16); }
+@media (max-width: 520px) { .queue .stub { padding-left: var(--s16); } .ticket .stub { padding-inline: var(--s24); } }

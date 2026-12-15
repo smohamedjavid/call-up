@@ -1,5 +1,6 @@
 // Share cards drawn on a canvas (1200 x 630), saved as PNG. No data leaves the browser.
-import { downloadBlob, copyText, toast } from './dom.js';
+import { h, downloadBlob, copyText, toast } from './dom.js';
+import { icon } from './icons.js';
 
 const INK = '#17332B', PAPER = '#DCE6DD', RED = '#BE2219', GREY = '#43584F', PANEL = '#F6F7F2';
 
@@ -88,24 +89,67 @@ export async function drawCard(canvas, spec) {
 
 let current = null;
 
+const toBlob = (canvas) => new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+const fileName = () => `call-up-${(current && current.spec.file) || 'card'}.png`;
+const isTouch = () => !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+function canShareFile(blob) {
+  try { return !!navigator.canShare && navigator.canShare({ files: [new File([blob], 'call-up.png', { type: 'image/png' })] }); } catch { return false; }
+}
+/** What the share button will do on this device, so its label can say so. Touch screens with file sharing open the share sheet. */
+const sharesDirectly = () => isTouch() && typeof navigator.canShare === 'function' && typeof navigator.share === 'function';
+
+async function shareFile(blob) {
+  const { spec, link } = current;
+  const file = new File([blob], fileName(), { type: 'image/png' });
+  try {
+    await navigator.share({ files: [file], title: spec.title, text: `${spec.title} Data by CoinGecko API.`, url: link });
+    return true;
+  } catch (e) {
+    return e && e.name === 'AbortError'; // closing the share sheet is not a failure
+  }
+}
+
 export async function openShare(spec, link) {
   const dialog = document.getElementById('share-dialog');
   const canvas = document.getElementById('share-canvas');
   current = { spec, link };
   await drawCard(canvas, { ...spec, url: spec.url || location.host });
+  if (sharesDirectly()) {
+    const blob = await toBlob(canvas);
+    if (blob && canShareFile(blob) && await shareFile(blob)) return;
+  }
   if (!dialog.open) dialog.showModal();
+}
+
+/** The button that starts a share. On a touch screen it opens the share sheet with the picture; elsewhere it shows the picture to download. */
+export function shareButton(spec, link, { label } = {}) {
+  const direct = sharesDirectly();
+  const text = direct ? 'Share picture' : 'Preview share picture';
+  return h('button', { class: 'btn', type: 'button', onclick: () => openShare(spec, link), 'aria-label': label ? `${text} for ${label}` : text },
+    icon('share'), text);
 }
 
 export function wireShareDialog() {
   const dialog = document.getElementById('share-dialog');
   const canvas = document.getElementById('share-canvas');
+  const save = document.getElementById('share-save');
+  const share = document.getElementById('share-send');
+  save.prepend(icon('download'));
+  share.prepend(icon('share'));
   document.getElementById('share-close').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
-  document.getElementById('share-save').addEventListener('click', () => {
-    canvas.toBlob((blob) => {
-      if (!blob) { toast('Could not make the image. Try again.'); return; }
-      downloadBlob(`call-up-${(current && current.spec.file) || 'card'}.png`, blob);
-    }, 'image/png');
+  // the share-sheet button only shows where the browser can share a picture file
+  share.hidden = !(typeof navigator.canShare === 'function' && typeof navigator.share === 'function' && canShareFile(new Blob(['x'], { type: 'image/png' })));
+  share.addEventListener('click', async () => {
+    const blob = await toBlob(canvas);
+    if (!blob) { toast('Could not make the picture. Try again.'); return; }
+    await shareFile(blob);
+  });
+  save.addEventListener('click', async () => {
+    const blob = await toBlob(canvas);
+    if (!blob) { toast('Could not make the picture. Try again.'); return; }
+    downloadBlob(fileName(), blob);
+    toast(`Downloaded ${fileName()}.`);
   });
   document.getElementById('share-copy').addEventListener('click', async () => {
     const ok = await copyText((current && current.link) || location.href);
